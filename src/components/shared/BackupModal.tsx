@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Download, Mail, RotateCcw, Upload, X } from 'lucide-react';
+import { Cloud, Download, Mail, RefreshCw, RotateCcw, Upload, X } from 'lucide-react';
 import { PlannerState } from '../../types/planner';
 import { isoDate } from '../../data/defaultState';
 import { MailIconImg } from '../../data/brandIcons';
@@ -10,6 +10,13 @@ interface BackupModalProps {
   onReset: () => void;
   onUpdateOwner: (name: string, email: string) => void;
   onClose: () => void;
+  cloudEmail?: string | null;
+  cloudStatus?: 'idle' | 'loading' | 'saving' | 'synced' | 'error';
+  cloudError?: string | null;
+  cloudLastSynced?: string | null;
+  onCloudSyncNow?: () => void;
+  onGoogleSignIn?: () => void;
+  isGoogleSigningIn?: boolean;
 }
 
 export const BackupModal: React.FC<BackupModalProps> = ({
@@ -18,6 +25,13 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   onReset,
   onUpdateOwner,
   onClose,
+  cloudEmail,
+  cloudStatus = 'idle',
+  cloudError,
+  cloudLastSynced,
+  onCloudSyncNow,
+  onGoogleSignIn,
+  isGoogleSigningIn,
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -150,8 +164,59 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           </div>
         </form>
 
+        <div className="rounded-xl border border-[#ecdde5] bg-[#fcf7f9] p-3.5 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Cloud className="w-4 h-4 text-[#c93b78] shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-[#23151c]">Free Cloud Sync</div>
+                <div className="text-[11px] text-[#705662] truncate">
+                  {cloudEmail
+                    ? cloudStatus === 'saving'
+                      ? 'Saving changes to your cloud backup...'
+                      : cloudStatus === 'loading'
+                      ? 'Loading your cloud backup...'
+                      : cloudStatus === 'error'
+                      ? cloudError || 'Sync paused — local copy is safe.'
+                      : cloudLastSynced
+                      ? `Synced for ${cloudEmail} at ${new Date(cloudLastSynced).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}`
+                      : `Connected for ${cloudEmail}`
+                    : 'Sign in with Google to sync across devices for free.'}
+                </div>
+              </div>
+            </div>
+            {cloudEmail && onCloudSyncNow ? (
+              <button
+                type="button"
+                onClick={onCloudSyncNow}
+                disabled={cloudStatus === 'saving' || cloudStatus === 'loading'}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#fce9f1] hover:bg-[#f7d4e4] disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-[#a3265d] shrink-0 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-3 h-3 ${
+                    cloudStatus === 'saving' || cloudStatus === 'loading' ? 'animate-spin' : ''
+                  }`}
+                />
+                Sync now
+              </button>
+            ) : onGoogleSignIn ? (
+              <button
+                type="button"
+                onClick={onGoogleSignIn}
+                disabled={isGoogleSigningIn}
+                className="rounded-lg bg-[#c93b78] hover:bg-[#a3265d] disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-white shrink-0 cursor-pointer"
+              >
+                {isGoogleSigningIn ? 'Signing in...' : 'Sign in'}
+              </button>
+            ) : null}
+          </div>
+        </div>
+
         <p className="text-xs text-[#705662] leading-relaxed">
-          All organisation folders, mailing lists, proposal drafts, tasks, habits, workouts, and journal entries save automatically in this browser.
+          All organisation folders, mailing lists, proposal drafts, tasks, habits, workouts, and journal entries also save automatically in this browser as an offline copy.
         </p>
 
         <div className="space-y-2.5">

@@ -73,21 +73,132 @@ export const BuildView: React.FC<BuildViewProps> = ({
   const fetchGitHub = useCallback(async (username: string) => {
     const clean = username.trim().replace(/^@/, '');
     if (!clean) return;
+    if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(clean)) {
+      setGhProfile(null);
+      setGhError('Enter a valid GitHub username.');
+      return;
+    }
     setGhLoading(true);
     setGhError(null);
     setGhAvatarBroken(false);
-    try {
-      const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
-      const data = await res.json();
-      if (!res.ok) {
-        setGhProfile(null);
-        setGhError(data?.error || 'Could not load GitHub profile.');
-      } else {
-        setGhProfile(data as LiveGitHubProfile);
+
+    const fetchViaProxy = async (): Promise<LiveGitHubProfile | 'not_found' | null> => {
+      try {
+        const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) return null;
+        const data = await res.json();
+        if (res.status === 404) return 'not_found';
+        if (!res.ok) return null;
+        return data as LiveGitHubProfile;
+      } catch {
+        return null;
       }
-    } catch {
+    };
+
+    const fetchDirectFromGitHub = async (): Promise<LiveGitHubProfile> => {
+      const headers = { Accept: 'application/vnd.github+json' };
+      const userRes = await fetch(`https://api.github.com/users/${encodeURIComponent(clean)}`, {
+        headers,
+      });
+      if (userRes.status === 404) {
+        throw new Error(`GitHub user "${clean}" was not found.`);
+      }
+      if (!userRes.ok) {
+        throw new Error('Could not reach GitHub right now. Try again shortly.');
+      }
+      const user = (await userRes.json()) as {
+        login: string;
+        name?: string | null;
+        bio?: string | null;
+        avatar_url?: string | null;
+        html_url?: string;
+        public_repos?: number;
+        followers?: number;
+      };
+
+      let openPrCount = 0;
+      let mergedPrCount = 0;
+      let recentPrs: LiveGitHubProfile['recentPrs'] = [];
+
+      try {
+        const prRes = await fetch(
+          `https://api.github.com/search/issues?q=${encodeURIComponent(
+            `author:${clean} type:pr`
+          )}&sort=updated&order=desc&per_page=8`,
+          { headers }
+        );
+        if (prRes.ok) {
+          const prData = (await prRes.json()) as {
+            items?: Array<{
+              id: number;
+              title: string;
+              state: string;
+              html_url?: string;
+              repository_url?: string;
+              updated_at?: string;
+              pull_request?: { merged_at?: string | null };
+            }>;
+          };
+          const items = Array.isArray(prData.items) ? prData.items : [];
+          recentPrs = items.map((item) => {
+            const merged = Boolean(item.pull_request?.merged_at);
+            const stateLabel: 'Merged' | 'Open' | 'Closed' = merged
+              ? 'Merged'
+              : item.state === 'open'
+              ? 'Open'
+              : 'Closed';
+            const repo = (item.repository_url || '')
+              .replace(/^https:\/\/api\.github\.com\/repos\//, '') || 'GitHub';
+            return {
+              id: item.id,
+              title: item.title,
+              repo,
+              state: stateLabel,
+              url: item.html_url || `https://github.com/${encodeURIComponent(clean)}`,
+              date: (item.updated_at || '').slice(0, 10) || isoDate(),
+            };
+          });
+          openPrCount = recentPrs.filter((p) => p.state === 'Open').length;
+          mergedPrCount = recentPrs.filter((p) => p.state === 'Merged').length;
+        }
+      } catch {
+        // Profile still loads even if PR search is rate-limited
+      }
+
+      return {
+        username: user.login || clean,
+        name: user.name || user.login || clean,
+        bio: user.bio || '',
+        avatarUrl: user.avatar_url || null,
+        profileUrl: user.html_url || `https://github.com/${encodeURIComponent(clean)}`,
+        publicRepos: Number(user.public_repos) || 0,
+        followers: Number(user.followers) || 0,
+        openPrCount,
+        mergedPrCount,
+        recentPrs,
+        syncedAt: new Date().toISOString(),
+      };
+    };
+
+    try {
+      const proxyResult = await fetchViaProxy();
+      if (proxyResult === 'not_found') {
+        setGhProfile(null);
+        setGhError(`GitHub user "${clean}" was not found.`);
+      } else if (proxyResult) {
+        setGhProfile(proxyResult);
+      } else {
+        const directProfile = await fetchDirectFromGitHub();
+        setGhProfile(directProfile);
+      }
+    } catch (err) {
       setGhProfile(null);
-      setGhError('Could not reach GitHub right now. Try again shortly.');
+      setGhError(
+        err instanceof Error
+          ? err.message
+          : 'Could not reach GitHub right now. Try again shortly.'
+      );
     } finally {
       setGhLoading(false);
     }

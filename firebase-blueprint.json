@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "PlannerDocument": {
+      "title": "PlannerDocument",
+      "description": "A user's private cross-device GSoC, LeetCode, Job Tracker, Journal, and Workout planner state stored with native maps and bounded arrays.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the planner owner."
+        },
+        "version": {
+          "type": "number",
+          "description": "Planner schema version integer."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the planner owner."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Preferred contact email stored privately inside the owner's document."
+        },
+        "lcUsername": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Connected public LeetCode username."
+        },
+        "ghUsername": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Connected public GitHub username."
+        },
+        "gsocTargetDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "ISO target date for the GSoC countdown."
+        },
+        "gsocTargetLabel": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Title displayed on the GSoC countdown card."
+        },
+        "day": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Current local ISO day key."
+        },
+        "wk": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Current week start ISO date."
+        },
+        "water": {
+          "type": "number",
+          "description": "Daily glasses of water (0 to 8)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 10000,
+          "description": "Quick daily dashboard reflection note."
+        },
+        "lcDailyGoal": {
+          "type": "number",
+          "description": "Daily LeetCode problem target."
+        },
+        "goal": {
+          "type": "number",
+          "description": "Daily protein target in grams."
+        },
+        "target": {
+          "type": "number",
+          "description": "Goal body weight in kg."
+        },
+        "links": {
+          "type": "array",
+          "description": "Bounded quick links list (max 40)."
+        },
+        "tp": {
+          "type": "array",
+          "description": "Bounded task list (max 300)."
+        },
+        "kbCol0": {
+          "type": "array",
+          "description": "Bounded Kanban column 0 task titles (max 150)."
+        },
+        "kbCol1": {
+          "type": "array",
+          "description": "Bounded Kanban column 1 task titles (max 150)."
+        },
+        "kbCol2": {
+          "type": "array",
+          "description": "Bounded Kanban column 2 task titles (max 150)."
+        },
+        "ms": {
+          "type": "array",
+          "description": "Bounded GSoC 2027 milestones list (max 60)."
+        },
+        "hb": {
+          "type": "array",
+          "description": "Bounded habits tracker list (max 50)."
+        },
+        "orgs": {
+          "type": "array",
+          "description": "Bounded GSoC organisation folders (max 30)."
+        },
+        "ev": {
+          "type": "array",
+          "description": "Bounded calendar events list (max 300)."
+        },
+        "pr": {
+          "type": "array",
+          "description": "Bounded manual contribution logs (max 300)."
+        },
+        "leetcode": {
+          "type": "array",
+          "description": "Bounded LeetCode problems list (max 500)."
+        },
+        "jobs": {
+          "type": "array",
+          "description": "Bounded job applications list (max 300)."
+        },
+        "log": {
+          "type": "array",
+          "description": "Bounded journal entries list (max 300)."
+        },
+        "jd": {
+          "type": "object",
+          "description": "Current journal draft object."
+        },
+        "split": {
+          "type": "array",
+          "description": "7-day workout split definition (max 7)."
+        },
+        "meals": {
+          "type": "array",
+          "description": "Protein meal templates (max 20)."
+        },
+        "logs": {
+          "type": "object",
+          "description": "Workout daily logs map."
+        },
+        "wt": {
+          "type": "array",
+          "description": "Bounded weight tracking entries (max 365)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "version",
+        "ownerName",
+        "ownerEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/planner/state": {
+      "schema": {
+        "$ref": "#/entities/PlannerDocument"
+      },
+      "description": "Single private planner document owned exclusively by the authenticated user."
+    }
+  }
+}

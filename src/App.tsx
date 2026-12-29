@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import { Sidebar } from './components/layout/Sidebar';
 import { GsocSection } from './components/gsoc/GsocSection';
@@ -18,6 +18,11 @@ import {
   initAuth,
   logoutGoogle,
 } from './services/googleAuth';
+import {
+  loadCloudPlannerState,
+  saveCloudPlannerState,
+  testFirestoreConnection,
+} from './services/firestoreSync';
 import {
   createDefaultState,
   loadPlannerState,
@@ -54,6 +59,8 @@ const parseHash = (): { page: NavPage; orgId: string | null } => {
   return { page: 'home', orgId: null };
 };
 
+export type CloudSyncStatus = 'idle' | 'loading' | 'saving' | 'synced' | 'error';
+
 export default function App() {
   const [state, setState] = useState<PlannerState>(() => loadPlannerState());
   const [route, setRoute] = useState<{ page: NavPage; orgId: string | null }>(() =>
@@ -67,6 +74,24 @@ export default function App() {
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [googleAuthNotice, setGoogleAuthNotice] = useState<string | null>(null);
 
+  // Free Firestore cloud sync state
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('idle');
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [cloudLastSynced, setCloudLastSynced] = useState<string | null>(null);
+  const cloudReadyUidRef = useRef<string | null>(null);
+  const lastSyncedJsonRef = useRef<string | null>(null);
+  const latestStateRef = useRef<PlannerState>(state);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    latestStateRef.current = state;
+  }, [state]);
+
+  // Verify Firestore connectivity once at startup
+  useEffect(() => {
+    void testFirestoreConnection();
+  }, []);
+
   useEffect(() => {
     const unsub = initAuth(
       (signedInUser, token) => {
@@ -76,10 +101,113 @@ export default function App() {
       () => {
         setGoogleUser(null);
         setGoogleToken(null);
+        cloudReadyUidRef.current = null;
+        lastSyncedJsonRef.current = null;
+        setCloudStatus('idle');
+        setCloudError(null);
       }
     );
     return unsub;
   }, []);
+
+  // Load existing cloud planner data once per signed-in user before enabling auto-save
+  useEffect(() => {
+    const uid = googleUser?.uid;
+    if (!uid) return;
+    if (cloudReadyUidRef.current === uid) return;
+
+    let cancelled = false;
+    setCloudStatus('loading');
+    setCloudError(null);
+
+    (async () => {
+      try {
+        const cloudState = await loadCloudPlannerState(uid);
+        if (cancelled) return;
+        if (cloudState) {
+          const serialized = JSON.stringify(cloudState);
+          lastSyncedJsonRef.current = serialized;
+          cloudReadyUidRef.current = uid;
+          setState(cloudState);
+          savePlannerState(cloudState);
+          setCloudStatus('synced');
+          setCloudLastSynced(new Date().toISOString());
+        } else {
+          const localSnapshot = latestStateRef.current;
+          await saveCloudPlannerState(uid, localSnapshot);
+          if (cancelled) return;
+          lastSyncedJsonRef.current = JSON.stringify(localSnapshot);
+          cloudReadyUidRef.current = uid;
+          setCloudStatus('synced');
+          setCloudLastSynced(new Date().toISOString());
+        }
+      } catch {
+        if (cancelled) return;
+        setCloudStatus('error');
+        setCloudError('Could not reach cloud backup. Your changes are still saved in this browser.');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [googleUser?.uid]);
+
+  // Debounced Firestore sync (never writes on every keystroke)
+  useEffect(() => {
+    const uid = googleUser?.uid;
+    if (!uid || cloudReadyUidRef.current !== uid) return;
+
+    const serialized = JSON.stringify(state);
+    if (serialized === lastSyncedJsonRef.current) return;
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+
+    saveTimerRef.current = setTimeout(() => {
+      setCloudStatus('saving');
+      setCloudError(null);
+      saveCloudPlannerState(uid, state)
+        .then(() => {
+          lastSyncedJsonRef.current = serialized;
+          setCloudStatus('synced');
+          setCloudLastSynced(new Date().toISOString());
+        })
+        .catch(() => {
+          setCloudStatus('error');
+          setCloudError('Cloud save paused. Changes are safely saved in this browser.');
+        });
+    }, 2500);
+
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, [state, googleUser?.uid]);
+
+  const handleManualCloudSync = useCallback(async () => {
+    const uid = googleUser?.uid;
+    if (!uid) return;
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    setCloudStatus('saving');
+    setCloudError(null);
+    try {
+      const current = latestStateRef.current;
+      await saveCloudPlannerState(uid, current);
+      lastSyncedJsonRef.current = JSON.stringify(current);
+      cloudReadyUidRef.current = uid;
+      setCloudStatus('synced');
+      setCloudLastSynced(new Date().toISOString());
+    } catch {
+      setCloudStatus('error');
+      setCloudError('Could not sync right now. Please check your connection and try again.');
+    }
+  }, [googleUser?.uid]);
 
   const handleGoogleSignIn = useCallback(async () => {
     setIsGoogleSigningIn(true);
@@ -88,13 +216,11 @@ export default function App() {
       const result = await googleSignIn();
       setGoogleUser(result.user);
       setGoogleToken(result.accessToken);
-      if (result.user.email) {
-        setState((prev) => ({
-          ...prev,
-          ownerEmail: result.user.email || prev.ownerEmail,
-          ownerName: prev.ownerName || result.user.displayName?.split(' ')[0] || 'Sinchana',
-        }));
-      }
+      setState((prev) => ({
+        ...prev,
+        ownerEmail: prev.ownerEmail || result.user.email || 'sinchanas.space@gmail.com',
+        ownerName: prev.ownerName || result.user.displayName?.split(' ')[0] || 'Sinchana',
+      }));
     } catch {
       setGoogleAuthNotice('Sign-in was cancelled or blocked. Please allow pop-ups and try again.');
     } finally {
@@ -103,10 +229,19 @@ export default function App() {
   }, []);
 
   const handleGoogleSignOut = useCallback(async () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
     await logoutGoogle();
     setGoogleUser(null);
     setGoogleToken(null);
     setGoogleAuthNotice(null);
+    cloudReadyUidRef.current = null;
+    lastSyncedJsonRef.current = null;
+    setCloudStatus('idle');
+    setCloudError(null);
+    setCloudLastSynced(null);
   }, []);
 
   const handleGoogleTokenExpired = useCallback(() => {
@@ -295,6 +430,13 @@ export default function App() {
             setState((prev) => ({ ...prev, ownerName, ownerEmail }))
           }
           onClose={() => setShowBackup(false)}
+          cloudEmail={googleUser?.email || null}
+          cloudStatus={cloudStatus}
+          cloudError={cloudError}
+          cloudLastSynced={cloudLastSynced}
+          onCloudSyncNow={() => void handleManualCloudSync()}
+          onGoogleSignIn={() => void handleGoogleSignIn()}
+          isGoogleSigningIn={isGoogleSigningIn}
         />
       )}
     </div>

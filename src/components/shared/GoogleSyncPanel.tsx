@@ -158,7 +158,9 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                 Connect Google Calendar, Gmail &amp; Tasks
               </h2>
               <p className="text-xs text-[#705662] mt-0.5 max-w-xl">
-                Sign in with <span className="font-medium text-[#23151c]">{state.ownerEmail}</span> to sync live calendar events, mailing-list &amp; job emails, drafts, and tasks. Nothing is modified without your confirmation.
+                {user
+                  ? <>Cloud sync is active for <span className="font-medium text-[#23151c]">{user.email || state.ownerEmail}</span>. Sign in again to refresh live Google Calendar, Gmail &amp; Tasks access.</>
+                  : <>Sign in with <span className="font-medium text-[#23151c]">{state.ownerEmail}</span> to sync live calendar events, mailing-list &amp; job emails, drafts, and tasks. Nothing is modified without your confirmation.</>}
               </p>
               {authNotice && (
                 <p className="text-xs text-rose-700 mt-1.5">{authNotice}</p>

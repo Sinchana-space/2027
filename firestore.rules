@@ -1,0 +1,125 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedOwner(userId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && isValidId(userId)
+        && request.auth.uid == userId;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidOptionalList(data, key, maxSize) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxSize);
+    }
+
+    function isValidOptionalMap(data, key) {
+      return !(key in data) || (data[key] is map);
+    }
+
+    function allowedPlannerKeys() {
+      return [
+        'ownerUid', 'version', 'ownerName', 'ownerEmail',
+        'lcUsername', 'ghUsername', 'gsocTargetDate', 'gsocTargetLabel',
+        'day', 'wk', 'water', 'note', 'lcDailyGoal', 'goal', 'target',
+        'links', 'tp', 'kbCol0', 'kbCol1', 'kbCol2', 'ms', 'hb',
+        'orgs', 'ev', 'pr', 'leetcode', 'jobs', 'log', 'jd',
+        'split', 'meals', 'logs', 'wt', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    function isValidPlannerDoc(data, userId) {
+      return data.ownerUid is string
+        && data.ownerUid == userId
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.version is number && data.version >= 1 && data.version <= 100
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160
+        && isValidOptionalString(data, 'lcUsername', 60)
+        && isValidOptionalString(data, 'ghUsername', 60)
+        && isValidOptionalString(data, 'gsocTargetDate', 20)
+        && isValidOptionalString(data, 'gsocTargetLabel', 120)
+        && isValidOptionalString(data, 'day', 20)
+        && isValidOptionalString(data, 'wk', 20)
+        && isValidOptionalNumber(data, 'water', 0, 20)
+        && isValidOptionalString(data, 'note', 10000)
+        && isValidOptionalNumber(data, 'lcDailyGoal', 1, 50)
+        && isValidOptionalNumber(data, 'goal', 0, 500)
+        && isValidOptionalNumber(data, 'target', 0, 400)
+        && isValidOptionalList(data, 'links', 40)
+        && isValidOptionalList(data, 'tp', 300)
+        && isValidOptionalList(data, 'kbCol0', 150)
+        && isValidOptionalList(data, 'kbCol1', 150)
+        && isValidOptionalList(data, 'kbCol2', 150)
+        && isValidOptionalList(data, 'ms', 60)
+        && isValidOptionalList(data, 'hb', 50)
+        && isValidOptionalList(data, 'orgs', 30)
+        && isValidOptionalList(data, 'ev', 300)
+        && isValidOptionalList(data, 'pr', 300)
+        && isValidOptionalList(data, 'leetcode', 500)
+        && isValidOptionalList(data, 'jobs', 300)
+        && isValidOptionalList(data, 'log', 300)
+        && isValidOptionalMap(data, 'jd')
+        && isValidOptionalList(data, 'split', 7)
+        && isValidOptionalList(data, 'meals', 20)
+        && isValidOptionalMap(data, 'logs')
+        && isValidOptionalList(data, 'wt', 365)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/planner/state {
+      allow get: if isVerifiedOwner(userId);
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidPlannerDoc(incoming(), userId)
+        && incoming().keys().hasAll(['ownerUid', 'version', 'ownerName', 'ownerEmail', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(allowedPlannerKeys())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidPlannerDoc(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'version', 'ownerName', 'ownerEmail',
+          'lcUsername', 'ghUsername', 'gsocTargetDate', 'gsocTargetLabel',
+          'day', 'wk', 'water', 'note', 'lcDailyGoal', 'goal', 'target',
+          'links', 'tp', 'kbCol0', 'kbCol1', 'kbCol2', 'ms', 'hb',
+          'orgs', 'ev', 'pr', 'leetcode', 'jobs', 'log', 'jd',
+          'split', 'meals', 'logs', 'wt', 'updatedAt'
+        ])
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedOwner(userId);
+    }
+  }
+}
