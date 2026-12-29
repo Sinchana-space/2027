@@ -1,0 +1,330 @@
+import React, { useState } from 'react';
+import { Check, Plus, Trash2 } from 'lucide-react';
+import { PlannerState, Priority } from '../../types/planner';
+import { HeroBanner } from '../shared/HeroBanner';
+import { ProgressRing } from '../shared/ProgressRing';
+import { TasksIconImg } from '../../data/brandIcons';
+
+interface TasksViewProps {
+  state: PlannerState;
+  onUpdateState: (updater: (prev: PlannerState) => PlannerState) => void;
+}
+
+const FILTERS = ['All Tasks', 'High Priority', 'Today', 'Upcoming', 'Completed'] as const;
+
+export const TasksView: React.FC<TasksViewProps> = ({ state, onUpdateState }) => {
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All Tasks');
+  const [taskName, setTaskName] = useState('');
+  const [taskGroup, setTaskGroup] = useState('GSoC');
+  const [taskPriority, setTaskPriority] = useState<Priority>('Medium');
+  const [kbName, setKbName] = useState('');
+  const [msName, setMsName] = useState('');
+
+  const total = state.tp.length;
+  const done = state.tp.filter((t) => t.d).length;
+  const highs = state.tp.filter((t) => t.p === 'High');
+  const highsDone = highs.filter((t) => t.d).length;
+
+  const matches = (t: PlannerState['tp'][number]) => {
+    if (filter === 'All Tasks') return true;
+    if (filter === 'High Priority') return t.p === 'High';
+    if (filter === 'Today') return t.due === 'Today';
+    if (filter === 'Upcoming') return t.due !== 'Today';
+    return !!t.d;
+  };
+
+  const groups = Array.from(new Set(state.tp.map((t) => t.g)));
+
+  const handleAddTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!taskName.trim()) return;
+    onUpdateState((prev) => ({
+      ...prev,
+      tp: [
+        ...prev.tp,
+        { n: taskName.trim(), g: taskGroup.trim() || 'Personal', p: taskPriority, d: 0, due: 'Today' },
+      ],
+    }));
+    setTaskName('');
+  };
+
+  const handleAddKanban = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!kbName.trim()) return;
+    onUpdateState((prev) => ({
+      ...prev,
+      kb: [[...prev.kb[0], `${kbName.trim().replace(/\|/g, ' ')}|Personal`], prev.kb[1], prev.kb[2]],
+    }));
+    setKbName('');
+  };
+
+  const handleAddMilestone = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!msName.trim()) return;
+    onUpdateState((prev) => ({
+      ...prev,
+      ms: [...prev.ms, { name: msName.trim(), done: 0, total: 5 }],
+    }));
+    setMsName('');
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <HeroBanner>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="text-xs font-medium text-rose-200/90">Execution Board</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mt-1">
+              Tasks & To-Do Workspace
+            </h1>
+            <p className="text-sm text-rose-50/85 mt-1">
+              Daily tasks, priority backlog, kanban pipeline & project milestones
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 shrink-0">
+            <ProgressRing
+              title="Tasks Done"
+              percent={total ? (done / total) * 100 : 0}
+              subtitle={`${done}/${total} done`}
+              accentColor="#f472b6"
+            />
+            <ProgressRing
+              title="High Priority"
+              percent={highs.length ? (highsDone / highs.length) * 100 : 0}
+              subtitle={`${highsDone}/${highs.length} done`}
+              accentColor="#c084fc"
+            />
+          </div>
+        </div>
+      </HeroBanner>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div className="space-y-4">
+          <section className="rounded-2xl bg-white border border-[#ecdde5] p-5">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#23151c] mb-3">
+              <TasksIconImg className="w-6 h-6" />
+              Today’s Focus & Priority Tasks
+            </h2>
+            <div className="flex flex-wrap gap-1.5 mb-4">
+              {FILTERS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilter(f)}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                    filter === f
+                      ? 'bg-[#fce9f1] text-[#a3265d] font-semibold'
+                      : 'text-[#705662] hover:bg-[#faf1f5]'
+                  }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleAddTask} className="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
+              <input
+                value={taskName}
+                onChange={(e) => setTaskName(e.target.value)}
+                placeholder="Add new task..."
+                className="sm:col-span-6 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              />
+              <input
+                value={taskGroup}
+                onChange={(e) => setTaskGroup(e.target.value)}
+                placeholder="Project"
+                className="sm:col-span-2 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-2 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              />
+              <select
+                value={taskPriority}
+                onChange={(e) => setTaskPriority(e.target.value as Priority)}
+                className="sm:col-span-2 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2 py-2 text-xs focus:border-[#c93b78] focus:outline-none"
+              >
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+              <button
+                type="submit"
+                className="sm:col-span-2 rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
+              >
+                Add
+              </button>
+            </form>
+
+            {(['High', 'Medium', 'Low'] as Priority[]).map((prio) => {
+              const items = state.tp
+                .map((t, idx) => ({ t, idx }))
+                .filter(({ t }) => t.p === prio && matches(t));
+              if (items.length === 0) return null;
+              return (
+                <div key={prio} className="mb-3 last:mb-0">
+                  <div className="text-xs font-bold text-[#5c3c4b] mb-1.5">
+                    {prio} Priority ({items.length})
+                  </div>
+                  <div className="divide-y divide-[#f8f1f4]">
+                    {items.map(({ t, idx }) => (
+                      <div key={`${t.n}-${idx}`} className="group flex items-center gap-2.5 py-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateState((prev) => ({
+                              ...prev,
+                              tp: prev.tp.map((x, k) => (k === idx ? { ...x, d: x.d ? 0 : 1 } : x)),
+                            }))
+                          }
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border cursor-pointer ${
+                            t.d ? 'bg-[#c93b78] border-[#c93b78] text-white' : 'border-[#dac1cd]'
+                          }`}
+                        >
+                          {t.d ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
+                        </button>
+                        <span className={`flex-1 min-w-0 ${t.d ? 'line-through text-[#7e8e87]' : 'text-[#23151c]'}`}>
+                          {t.n}
+                        </span>
+                        <span className="text-[11px] text-[#705662]">{t.g}</span>
+                        <span className="text-[11px] text-[#7a8b84] tabular-nums">{t.due}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateState((prev) => ({ ...prev, tp: prev.tp.filter((_, k) => k !== idx) }))
+                          }
+                          className="opacity-0 group-hover:opacity-100 text-[#9a828d] hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+
+          <section className="rounded-2xl bg-white border border-[#ecdde5] p-5">
+            <h2 className="text-base font-bold text-[#23151c] mb-3">Completion by Project</h2>
+            <div className="space-y-3">
+              {groups.map((g) => {
+                const list = state.tp.filter((t) => t.g === g);
+                const d = list.filter((t) => t.d).length;
+                const pct = list.length ? (d / list.length) * 100 : 0;
+                return (
+                  <div key={g} className="flex items-center gap-3 text-xs">
+                    <span className="w-24 font-medium text-[#23151c] truncate">{g}</span>
+                    <div className="flex-1 h-2 rounded-full bg-[#f2e5eb] overflow-hidden">
+                      <div className="h-full rounded-full bg-[#c93b78]" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="w-10 text-right tabular-nums text-[#705662]">
+                      {d}/{list.length}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        <div className="space-y-4">
+          <section className="rounded-2xl bg-white border border-[#ecdde5] p-5">
+            <h2 className="text-base font-bold text-[#23151c] mb-1">Kanban Pipeline</h2>
+            <p className="text-xs text-[#705662] mb-3">Click a card to move it to the next column.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {['To Do', 'In Progress', 'Completed'].map((colName, colIdx) => (
+                <div key={colName} className="rounded-xl bg-[#faf1f5] p-2.5 min-h-[140px]">
+                  <div className="text-xs font-bold text-[#23151c] mb-2 tabular-nums">
+                    {colName} ({state.kb[colIdx].length})
+                  </div>
+                  <div className="space-y-2">
+                    {state.kb[colIdx].map((raw, i) => {
+                      const [title, grp] = raw.split('|');
+                      return (
+                        <button
+                          key={`${raw}-${i}`}
+                          type="button"
+                          onClick={() =>
+                            onUpdateState((prev) => {
+                              const next = prev.kb.map((c) => [...c]);
+                              const [moved] = next[colIdx].splice(i, 1);
+                              next[(colIdx + 1) % 3].push(moved);
+                              return { ...prev, kb: next };
+                            })
+                          }
+                          className="w-full rounded-lg border border-[#ecdde5] bg-white p-2.5 text-left hover:border-[#c93b78] transition-colors cursor-pointer"
+                        >
+                          <div className="text-xs font-medium text-[#23151c]">{title}</div>
+                          <div className="text-[11px] font-medium text-[#c93b78] mt-1">{grp}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleAddKanban} className="mt-3 flex gap-2">
+              <input
+                value={kbName}
+                onChange={(e) => setKbName(e.target.value)}
+                placeholder="Quick capture to backlog..."
+                className="flex-1 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="rounded-lg border border-[#e6d2dc] px-3 py-1.5 text-xs font-semibold text-[#23151c] hover:bg-[#faf1f5] cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </section>
+
+          <section className="rounded-2xl bg-white border border-[#ecdde5] p-5">
+            <h2 className="text-base font-bold text-[#23151c] mb-3">Project Milestones</h2>
+            <div className="space-y-3">
+              {state.ms.map((m, idx) => (
+                <div key={m.name} className="flex items-center gap-3 text-xs">
+                  <span className="flex-1 font-medium text-[#23151c] truncate">{m.name}</span>
+                  <div className="w-24 h-2 rounded-full bg-[#f2e5eb] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#c93b78]"
+                      style={{ width: `${m.total ? (m.done / m.total) * 100 : 0}%` }}
+                    />
+                  </div>
+                  <span className="tabular-nums text-[#705662] w-12 text-right">
+                    {m.done}/{m.total}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateState((prev) => ({
+                        ...prev,
+                        ms: prev.ms.map((item, k) =>
+                          k === idx ? { ...item, done: Math.min(item.total, item.done + 1) } : item
+                        ),
+                      }))
+                    }
+                    className="rounded-md border border-[#e6d2dc] px-2 py-0.5 font-semibold text-[#c93b78] hover:bg-[#fce9f1] cursor-pointer"
+                  >
+                    +1
+                  </button>
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleAddMilestone} className="mt-3 flex gap-2">
+              <input
+                value={msName}
+                onChange={(e) => setMsName(e.target.value)}
+                placeholder="New milestone..."
+                className="flex-1 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-[#c93b78] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                Add
+              </button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};

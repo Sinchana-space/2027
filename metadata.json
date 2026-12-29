@@ -1,0 +1,6 @@
+{
+  "name": "GSoC Planner Dashboard",
+  "description": "A personal workspace for Google Summer of Code preparation featuring interactive organisation folders with mailing lists, contribution trackers, proposal editing, tasks, calendar, habits, journal, and workout tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,302 @@
+import { useCallback, useEffect, useState } from 'react';
+import { User } from 'firebase/auth';
+import { Sidebar } from './components/layout/Sidebar';
+import { GsocSection } from './components/gsoc/GsocSection';
+import { HomeView } from './components/views/HomeView';
+import { TasksView } from './components/views/TasksView';
+import { CalendarView } from './components/views/CalendarView';
+import { HabitsView } from './components/views/HabitsView';
+import { BuildView } from './components/views/BuildView';
+import { JournalView } from './components/views/JournalView';
+import { WorkoutView } from './components/views/WorkoutView';
+import { LeetCodeView } from './components/views/LeetCodeView';
+import { JobsView } from './components/views/JobsView';
+import { BackupModal } from './components/shared/BackupModal';
+import {
+  clearAccessToken,
+  googleSignIn,
+  initAuth,
+  logoutGoogle,
+} from './services/googleAuth';
+import {
+  createDefaultState,
+  loadPlannerState,
+  savePlannerState,
+} from './data/defaultState';
+import { NavPage, OrgFolder, PlannerState } from './types/planner';
+
+const AVATAR_URL = '/src/assets/images/user_avatar_1798562811464.jpg';
+
+const VALID_PAGES: NavPage[] = [
+  'home',
+  'tasks',
+  'calendar',
+  'habits',
+  'build',
+  'gsoc',
+  'leetcode',
+  'jobs',
+  'journal',
+  'workout',
+];
+
+const parseHash = (): { page: NavPage; orgId: string | null } => {
+  const raw = window.location.hash.replace(/^#/, '').trim();
+  if (!raw) return { page: 'home', orgId: null };
+  if (raw.startsWith('p-gsoc/')) {
+    const orgId = raw.slice('p-gsoc/'.length).trim() || null;
+    return { page: 'gsoc', orgId };
+  }
+  const stripped = raw.startsWith('p-') ? raw.slice(2) : raw;
+  if ((VALID_PAGES as string[]).includes(stripped)) {
+    return { page: stripped as NavPage, orgId: null };
+  }
+  return { page: 'home', orgId: null };
+};
+
+export default function App() {
+  const [state, setState] = useState<PlannerState>(() => loadPlannerState());
+  const [route, setRoute] = useState<{ page: NavPage; orgId: string | null }>(() =>
+    parseHash()
+  );
+  const [showBackup, setShowBackup] = useState(false);
+
+  // Google Workspace Auth state (access token held in memory only)
+  const [googleUser, setGoogleUser] = useState<User | null>(null);
+  const [googleToken, setGoogleToken] = useState<string | null>(null);
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
+  const [googleAuthNotice, setGoogleAuthNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsub = initAuth(
+      (signedInUser, token) => {
+        setGoogleUser(signedInUser);
+        setGoogleToken(token);
+      },
+      () => {
+        setGoogleUser(null);
+        setGoogleToken(null);
+      }
+    );
+    return unsub;
+  }, []);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setIsGoogleSigningIn(true);
+    setGoogleAuthNotice(null);
+    try {
+      const result = await googleSignIn();
+      setGoogleUser(result.user);
+      setGoogleToken(result.accessToken);
+      if (result.user.email) {
+        setState((prev) => ({
+          ...prev,
+          ownerEmail: result.user.email || prev.ownerEmail,
+          ownerName: prev.ownerName || result.user.displayName?.split(' ')[0] || 'Sinchana',
+        }));
+      }
+    } catch {
+      setGoogleAuthNotice('Sign-in was cancelled or blocked. Please allow pop-ups and try again.');
+    } finally {
+      setIsGoogleSigningIn(false);
+    }
+  }, []);
+
+  const handleGoogleSignOut = useCallback(async () => {
+    await logoutGoogle();
+    setGoogleUser(null);
+    setGoogleToken(null);
+    setGoogleAuthNotice(null);
+  }, []);
+
+  const handleGoogleTokenExpired = useCallback(() => {
+    clearAccessToken();
+    setGoogleToken(null);
+    setGoogleAuthNotice('Your Google session expired. Please sign in again to continue syncing.');
+  }, []);
+
+  // Persist changes to localStorage seamlessly
+  useEffect(() => {
+    savePlannerState(state);
+  }, [state]);
+
+  // Listen to browser hash changes
+  useEffect(() => {
+    const onHashChange = () => setRoute(parseHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigate = useCallback((page: NavPage) => {
+    const nextHash = `#p-${page}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+    setRoute({ page, orgId: null });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const openOrgFolder = useCallback((orgId: string | null) => {
+    const nextHash = orgId ? `#p-gsoc/${orgId}` : '#p-gsoc';
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+    setRoute({ page: 'gsoc', orgId });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const updateState = useCallback(
+    (updater: (prev: PlannerState) => PlannerState) => {
+      setState((prev) => updater(prev));
+    },
+    []
+  );
+
+  const handleUpdateOrg = useCallback((updated: OrgFolder) => {
+    setState((prev) => ({
+      ...prev,
+      orgs: prev.orgs.map((o) => (o.id === updated.id ? updated : o)),
+    }));
+  }, []);
+
+  const handleAddOrg = useCallback((org: OrgFolder) => {
+    setState((prev) => ({
+      ...prev,
+      orgs: [...prev.orgs, org],
+    }));
+  }, []);
+
+  const handleDeleteOrg = useCallback(
+    (orgId: string) => {
+      setState((prev) => ({
+        ...prev,
+        orgs: prev.orgs.filter((o) => o.id !== orgId),
+      }));
+      if (route.orgId === orgId) {
+        openOrgFolder(null);
+      }
+    },
+    [route.orgId, openOrgFolder]
+  );
+
+  const handleRestore = useCallback((rawBackup: PlannerState) => {
+    try {
+      localStorage.setItem('gsoc', JSON.stringify(rawBackup));
+      setState(loadPlannerState());
+    } catch {
+      setState(rawBackup);
+    }
+  }, []);
+
+  const handleReset = useCallback(() => {
+    const fresh = createDefaultState();
+    savePlannerState(fresh);
+    setState(fresh);
+    openOrgFolder(null);
+  }, [openOrgFolder]);
+
+  const handleSaveFeedback = useCallback(() => {
+    savePlannerState(state);
+  }, [state]);
+
+  return (
+    <div className="min-h-screen bg-[#f5edf1] text-[#23151c]">
+      <div className="max-w-[1440px] mx-auto p-3 sm:p-4 flex flex-col md:flex-row gap-4 min-h-screen">
+        <Sidebar
+          activePage={route.page}
+          onNavigate={navigate}
+          orgs={state.orgs}
+          selectedOrgId={route.orgId}
+          onOpenOrgFolder={(id) => openOrgFolder(id)}
+          onOpenSettings={() => setShowBackup(true)}
+          avatarUrl={AVATAR_URL}
+          ownerName={state.ownerName}
+          ownerEmail={state.ownerEmail}
+        />
+
+        <main className="flex-1 min-w-0">
+          {route.page === 'home' && (
+            <HomeView
+              state={state}
+              onUpdateState={updateState}
+              onNavigate={navigate}
+              onOpenOrgFolder={(id) => openOrgFolder(id)}
+              onOpenBackup={() => setShowBackup(true)}
+              avatarUrl={AVATAR_URL}
+              googleUser={googleUser}
+              googleToken={googleToken}
+              isGoogleSigningIn={isGoogleSigningIn}
+              googleAuthNotice={googleAuthNotice}
+              onGoogleSignIn={() => void handleGoogleSignIn()}
+              onGoogleSignOut={() => void handleGoogleSignOut()}
+              onGoogleTokenExpired={handleGoogleTokenExpired}
+            />
+          )}
+
+          {route.page === 'tasks' && (
+            <TasksView state={state} onUpdateState={updateState} />
+          )}
+
+          {route.page === 'calendar' && (
+            <CalendarView state={state} onUpdateState={updateState} />
+          )}
+
+          {route.page === 'habits' && (
+            <HabitsView state={state} onUpdateState={updateState} />
+          )}
+
+          {route.page === 'build' && (
+            <BuildView
+              state={state}
+              onUpdateState={updateState}
+              onOpenOrgFolder={(id) => openOrgFolder(id)}
+            />
+          )}
+
+          {route.page === 'gsoc' && (
+            <GsocSection
+              orgs={state.orgs}
+              selectedOrgId={route.orgId}
+              onSelectOrg={openOrgFolder}
+              onUpdateOrg={handleUpdateOrg}
+              onAddOrg={handleAddOrg}
+              onDeleteOrg={handleDeleteOrg}
+              onSaveFeedback={handleSaveFeedback}
+              avatarUrl={AVATAR_URL}
+              ownerName={state.ownerName}
+              ownerEmail={state.ownerEmail}
+            />
+          )}
+
+          {route.page === 'leetcode' && (
+            <LeetCodeView state={state} onUpdateState={updateState} />
+          )}
+
+          {route.page === 'jobs' && (
+            <JobsView state={state} onUpdateState={updateState} />
+          )}
+
+          {route.page === 'journal' && (
+            <JournalView state={state} onUpdateState={updateState} />
+          )}
+
+          {route.page === 'workout' && (
+            <WorkoutView state={state} onUpdateState={updateState} />
+          )}
+        </main>
+      </div>
+
+      {showBackup && (
+        <BackupModal
+          state={state}
+          onRestore={handleRestore}
+          onReset={handleReset}
+          onUpdateOwner={(ownerName, ownerEmail) =>
+            setState((prev) => ({ ...prev, ownerName, ownerEmail }))
+          }
+          onClose={() => setShowBackup(false)}
+        />
+      )}
+    </div>
+  );
+}
