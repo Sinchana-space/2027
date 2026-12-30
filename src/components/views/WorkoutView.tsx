@@ -2,11 +2,9 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   Clock,
-  Copy,
   Droplets,
   Dumbbell,
   Flame,
-  ImagePlus,
   Link2,
   Minus,
   Play,
@@ -114,9 +112,13 @@ const getExerciseCutGroup = (name: string): Array<{ src: string; label: string }
   if (lower.includes('mobility')) {
     return [
       { src: '/assets/workout/cut/mob_9090.png', label: '90/90 Hip' },
+      { src: '/assets/workout/cut/mob_knee_chest_rock.png', label: 'Knee-to-Chest' },
       { src: '/assets/workout/cut/mob_cat_cow.png', label: 'Cat-Cow' },
-      { src: '/assets/workout/cut/mob_hip_flexor_reach.png', label: 'Hip Flexor' },
+      { src: '/assets/workout/cut/mob_prone_cobra.png', label: 'Prone Cobra' },
       { src: '/assets/workout/cut/mob_supine_twist.png', label: 'Spinal Twist' },
+      { src: '/assets/workout/cut/mob_deep_squat_frog.png', label: 'Deep Squat' },
+      { src: '/assets/workout/cut/mob_hip_flexor_reach.png', label: 'Hip Flexor' },
+      { src: '/assets/workout/cut/mob_seated_glute_twist.png', label: 'Glute Twist' },
     ];
   }
   if (lower.includes('easy walk')) {
@@ -308,8 +310,6 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({ state, onUpdateState }
   const [editingVideoUrl, setEditingVideoUrl] = useState('');
   const [editingWeightIdx, setEditingWeightIdx] = useState<number | null>(null);
   const [editingWeightVal, setEditingWeightVal] = useState('');
-  const [guideTab, setGuideTab] = useState<'progression' | 'illustrations'>('progression');
-  const [copiedList, setCopiedList] = useState(false);
   const [zoomSheet, setZoomSheet] = useState<{ src: string; title: string } | null>(null);
   const [extraName, setExtraName] = useState('');
   const [extraGrams, setExtraGrams] = useState('20');
@@ -549,73 +549,6 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({ state, onUpdateState }
     };
   }, [exercises, dayLog, selectedDay, state.meals, state.goal, state.water]);
 
-  const illustrationInventory = useMemo(() => {
-    const seenMain = new Set<string>();
-    const mainHave: string[] = [];
-    const mainNeed: string[] = [];
-
-    state.split.forEach(([dayLabel, list], dIdx) => {
-      list.forEach((ex) => {
-        const key = ex.n.toLowerCase().trim();
-        if (seenMain.has(key)) return;
-        seenMain.add(key);
-        const label = `${ex.n} (${DAY_NAMES[dIdx]})`;
-        if (getExerciseImage(ex.n) || getExerciseCutGroup(ex.n)) {
-          mainHave.push(label);
-        } else {
-          mainNeed.push(label);
-        }
-        void dayLabel;
-      });
-    });
-
-    const seenWarmup = new Set<string>();
-    const warmups: string[] = [];
-    const seenCooldown = new Set<string>();
-    const cooldowns: string[] = [];
-
-    WORKOUT_DAY_GUIDES.forEach((guide, dIdx) => {
-      guide.warmup.forEach((item) => {
-        const key = item.n.toLowerCase().trim();
-        if (!seenWarmup.has(key)) {
-          seenWarmup.add(key);
-          warmups.push(`${item.n} (${DAY_NAMES[dIdx]})`);
-        }
-      });
-      guide.cooldown.forEach((item) => {
-        const key = item.n.toLowerCase().trim();
-        if (!seenCooldown.has(key)) {
-          seenCooldown.add(key);
-          cooldowns.push(`${item.n} (${DAY_NAMES[dIdx]})`);
-        }
-      });
-    });
-
-    return { mainHave, mainNeed, warmups, cooldowns };
-  }, [state.split]);
-
-  const handleCopyIllustrationList = async () => {
-    const lines = [
-      'MISSING ILLUSTRATIONS LIST',
-      '',
-      `Main Exercises (${illustrationInventory.mainNeed.length}):`,
-      ...illustrationInventory.mainNeed.map((x) => `- ${x}`),
-      '',
-      `Warm-up Drills (${illustrationInventory.warmups.length}):`,
-      ...illustrationInventory.warmups.map((x) => `- ${x}`),
-      '',
-      `Cooldown Stretches (${illustrationInventory.cooldowns.length}):`,
-      ...illustrationInventory.cooldowns.map((x) => `- ${x}`),
-    ];
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      setCopiedList(true);
-      setTimeout(() => setCopiedList(false), 1800);
-    } catch {
-      // Ignore clipboard permission errors in restricted iframes
-    }
-  };
-
   const latestWeight = state.wt[state.wt.length - 1]?.kg;
 
   return (
@@ -852,7 +785,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({ state, onUpdateState }
                         />
                       </button>
                     ) : cutGroup ? (
-                      <div className="grid grid-cols-2 gap-2 w-full">
+                      <div className={`grid gap-2 w-full ${cutGroup.length > 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'}`}>
                         {cutGroup.map((sub) => (
                           <button
                             key={sub.src}
@@ -861,7 +794,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({ state, onUpdateState }
                             className="flex flex-col items-center gap-1 cursor-zoom-in group/sub"
                             title={`Zoom ${sub.label}`}
                           >
-                            <div className="w-full h-28 flex items-center justify-center">
+                            <div className={`w-full flex items-center justify-center ${cutGroup.length > 4 ? 'h-20' : 'h-28'}`}>
                               <img
                                 src={sub.src}
                                 alt={sub.label}
@@ -1342,127 +1275,26 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({ state, onUpdateState }
         </div>
       </div>
 
-      {/* Progression Rules & Illustration Checklist */}
+      {/* Progression Rules */}
       <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl border border-[#dfd9cf] bg-[#f2efe9] p-1 gap-1">
-            <button
-              type="button"
-              onClick={() => setGuideTab('progression')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                guideTab === 'progression'
-                  ? 'bg-[#4b6b59] text-white'
-                  : 'text-[#45575f] hover:text-[#243238]'
-              }`}
-            >
-              <Dumbbell className="w-3.5 h-3.5" />
-              Weight &amp; Progression Guide
-            </button>
-            <button
-              type="button"
-              onClick={() => setGuideTab('illustrations')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                guideTab === 'illustrations'
-                  ? 'bg-[#4b6b59] text-white'
-                  : 'text-[#45575f] hover:text-[#243238]'
-              }`}
-            >
-              <ImagePlus className="w-3.5 h-3.5" />
-              Illustrations Needed ({illustrationInventory.mainNeed.length + illustrationInventory.warmups.length + illustrationInventory.cooldowns.length})
-            </button>
-          </div>
-
-          {guideTab === 'illustrations' && (
-            <button
-              type="button"
-              onClick={handleCopyIllustrationList}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] hover:text-[#3b5547] px-3 py-1.5 text-xs font-medium text-[#45575f] cursor-pointer transition-colors"
-            >
-              {copiedList ? <Check className="w-3.5 h-3.5 text-[#4b6b59]" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedList ? 'Copied list' : 'Copy missing list'}
-            </button>
-          )}
+        <div className="flex items-center gap-2">
+          <Dumbbell className="w-4 h-4 text-[#4b6b59]" />
+          <h2 className="font-display text-sm font-semibold text-[#243238]">
+            Weight &amp; Progression Guide
+          </h2>
         </div>
 
-        {guideTab === 'progression' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {PROGRESSION_RULES.map((rule) => (
-              <div
-                key={rule.title}
-                className="rounded-xl border border-[#e2ddd4] bg-[#f4f1ec] p-3.5 space-y-1"
-              >
-                <div className="text-xs font-semibold text-[#243238]">{rule.title}</div>
-                <p className="text-[11px] text-[#526269] leading-relaxed">{rule.detail}</p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-[#e2ddd4] bg-[#f4f1ec] p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-[#243238]">
-                  Main Exercises Missing Photos
-                </h3>
-                <span className="text-[11px] font-semibold text-[#4b6b59] tabular-nums">
-                  {illustrationInventory.mainNeed.length} needed
-                </span>
-              </div>
-              <ul className="space-y-1 text-[11px] text-[#3f5057]">
-                {illustrationInventory.mainNeed.map((name) => (
-                  <li key={name} className="rounded-md bg-white border border-[#e5e0d7] px-2.5 py-1">
-                    {name}
-                  </li>
-                ))}
-              </ul>
-              {illustrationInventory.mainHave.length > 0 && (
-                <div className="pt-2 border-t border-[#e2ddd4] space-y-1">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[#5f6f76]">
-                    Already have photos ({illustrationInventory.mainHave.length})
-                  </div>
-                  <p className="text-[11px] text-[#5f6f76] leading-snug">
-                    {illustrationInventory.mainHave.join(' · ')}
-                  </p>
-                </div>
-              )}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {PROGRESSION_RULES.map((rule) => (
+            <div
+              key={rule.title}
+              className="rounded-xl border border-[#e2ddd4] bg-[#f4f1ec] p-3.5 space-y-1"
+            >
+              <div className="text-xs font-semibold text-[#243238]">{rule.title}</div>
+              <p className="text-[11px] text-[#526269] leading-relaxed">{rule.detail}</p>
             </div>
-
-            <div className="rounded-xl border border-[#d9e2dc] bg-[#f3f6f4] p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-[#314a3c]">
-                  Warm-up Drills
-                </h3>
-                <span className="text-[11px] font-semibold text-[#4b6b59] tabular-nums">
-                  {illustrationInventory.warmups.length} items
-                </span>
-              </div>
-              <ul className="space-y-1 text-[11px] text-[#3f5057] max-h-64 overflow-y-auto pr-1">
-                {illustrationInventory.warmups.map((name) => (
-                  <li key={name} className="rounded-md bg-white border border-[#dde4df] px-2.5 py-1">
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-xl border border-[#d6e0e4] bg-[#f1f5f6] p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-[#314851]">
-                  Cooldown Stretches
-                </h3>
-                <span className="text-[11px] font-semibold text-[#4a6a78] tabular-nums">
-                  {illustrationInventory.cooldowns.length} items
-                </span>
-              </div>
-              <ul className="space-y-1 text-[11px] text-[#3f5057] max-h-64 overflow-y-auto pr-1">
-                {illustrationInventory.cooldowns.map((name) => (
-                  <li key={name} className="rounded-md bg-white border border-[#dae3e6] px-2.5 py-1">
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        )}
+          ))}
+        </div>
       </section>
 
       {/* Lightbox Modal for Full Sheet / Exercise Zoom */}
