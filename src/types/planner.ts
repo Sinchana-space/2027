@@ -100,6 +100,7 @@ export interface TaskItem {
   p: Priority;
   d: number; // 0 or 1
   due: string;
+  googleTaskId?: string;
 }
 
 export interface MilestoneItem {
@@ -131,6 +132,7 @@ export interface CalendarEvent {
   type?: EventType;
   rep?: boolean;
   done?: string[];
+  googleEventId?: string;
 }
 
 export interface ManualContribution {

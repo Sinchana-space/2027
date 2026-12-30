@@ -61,12 +61,17 @@ async function wsFetch<T>(
 
 export async function fetchUpcomingCalendarEvents(
   token: string,
-  maxResults = 15
+  maxResults = 50,
+  timeMinIso?: string,
+  timeMaxIso?: string
 ): Promise<GCalendarEvent[]> {
-  const nowIso = new Date().toISOString();
-  const url =
+  const minIso = timeMinIso || new Date().toISOString();
+  let url =
     `https://www.googleapis.com/calendar/v3/calendars/primary/events` +
-    `?singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(nowIso)}&maxResults=${maxResults}`;
+    `?singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(minIso)}&maxResults=${maxResults}`;
+  if (timeMaxIso) {
+    url += `&timeMax=${encodeURIComponent(timeMaxIso)}`;
+  }
 
   const data = await wsFetch<{
     items?: Array<{
@@ -84,15 +89,13 @@ export async function fetchUpcomingCalendarEvents(
     .map((item) => {
       const startDateTime = item.start?.dateTime;
       const endDateTime = item.end?.dateTime;
-      const dateStr = item.start?.date || (startDateTime ? startDateTime.slice(0, 10) : '');
-      const fmtTime = (iso?: string) =>
-        iso
-          ? new Date(iso).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: false,
-            })
-          : undefined;
+      const dateStr = item.start?.date || (startDateTime ? formatLocalIsoDate(new Date(startDateTime)) : '');
+      const fmtTime = (iso?: string) => {
+        if (!iso) return undefined;
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return undefined;
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
       return {
         id: String(item.id),
         summary: item.summary || '(Untitled event)',
@@ -103,6 +106,19 @@ export async function fetchUpcomingCalendarEvents(
         htmlLink: item.htmlLink,
       };
     });
+}
+
+function formatLocalIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function nextIsoDay(dateStr: string): string {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return formatLocalIsoDate(d);
 }
 
 export async function createCalendarEvent(
@@ -127,7 +143,7 @@ export async function createCalendarEvent(
         summary: payload.summary,
         description: payload.description || 'Added from GSoC Planner',
         start: { date: payload.date },
-        end: { date: payload.date },
+        end: { date: nextIsoDay(payload.date) },
       };
 
   const created = await wsFetch<{ id: string; summary?: string; htmlLink?: string }>(
@@ -286,4 +302,22 @@ export async function createGoogleTask(
     status: created.status === 'completed' ? 'completed' : 'needsAction',
     due: payload.dueDate,
   };
+}
+
+export async function toggleGoogleTaskStatus(
+  token: string,
+  taskId: string,
+  completed: boolean
+): Promise<void> {
+  await wsFetch<unknown>(
+    `https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${encodeURIComponent(taskId)}`,
+    token,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: completed ? 'completed' : 'needsAction',
+        completed: completed ? new Date().toISOString() : null,
+      }),
+    }
+  );
 }

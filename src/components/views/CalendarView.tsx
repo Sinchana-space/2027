@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { EventType, PlannerState } from '../../types/planner';
 import { isoDate } from '../../data/defaultState';
 import { HeroBanner } from '../shared/HeroBanner';
@@ -8,6 +8,9 @@ import { ProgressRing } from '../shared/ProgressRing';
 interface CalendarViewProps {
   state: PlannerState;
   onUpdateState: (updater: (prev: PlannerState) => PlannerState) => void;
+  hasGoogleSync?: boolean;
+  isWorkspaceSyncing?: boolean;
+  onSyncWorkspace?: () => void;
 }
 
 const EVENT_COLORS: Record<EventType, { bg: string; bar: string; text: string }> = {
@@ -28,7 +31,13 @@ const addDays = (s: string, n: number): string => {
 
 const getMonday = (s: string): string => addDays(s, -(new Date(s + 'T12:00').getDay() + 6) % 7);
 
-export const CalendarView: React.FC<CalendarViewProps> = ({ state, onUpdateState }) => {
+export const CalendarView: React.FC<CalendarViewProps> = ({
+  state,
+  onUpdateState,
+  hasGoogleSync = false,
+  isWorkspaceSyncing = false,
+  onSyncWorkspace,
+}) => {
   const now = isoDate();
   const [view, setView] = useState<'Month' | 'Week' | 'Day'>('Month');
   const [pick, setPick] = useState(now);
@@ -218,19 +227,32 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ state, onUpdateState
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex gap-1 bg-[#eae7e0] p-1 rounded-lg">
-              {(['Month', 'Week', 'Day'] as const).map((v) => (
+            <div className="flex items-center gap-2">
+              {hasGoogleSync && onSyncWorkspace && (
                 <button
-                  key={v}
                   type="button"
-                  onClick={() => setView(v)}
-                  className={`rounded-md px-3 py-1 text-xs font-semibold cursor-pointer ${
-                    view === v ? 'bg-white text-[#243238] shadow-xs' : 'text-[#56656c]'
-                  }`}
+                  onClick={onSyncWorkspace}
+                  disabled={isWorkspaceSyncing}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] px-2.5 py-1 text-xs font-medium text-[#45575f] cursor-pointer disabled:opacity-50"
                 >
-                  {v}
+                  <RefreshCw className={`w-3.5 h-3.5 ${isWorkspaceSyncing ? 'animate-spin' : ''}`} />
+                  Sync Google
                 </button>
-              ))}
+              )}
+              <div className="flex gap-1 bg-[#eae7e0] p-1 rounded-lg">
+                {(['Month', 'Week', 'Day'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setView(v)}
+                    className={`rounded-md px-3 py-1 text-xs font-semibold cursor-pointer ${
+                      view === v ? 'bg-white text-[#243238] shadow-xs' : 'text-[#56656c]'
+                    }`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

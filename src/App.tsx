@@ -24,11 +24,24 @@ import {
   testFirestoreConnection,
 } from './services/firestoreSync';
 import {
+  WorkspaceAuthError,
+  createGoogleTask,
+  fetchGoogleTasks,
+  fetchUpcomingCalendarEvents,
+  toggleGoogleTaskStatus,
+} from './services/googleWorkspace';
+import {
+  getFourWeekWindow,
+  mergeGoogleEvents,
+  mergeGoogleTasks,
+} from './services/googleSyncHelpers';
+import {
   createDefaultState,
+  isoDate,
   loadPlannerState,
   savePlannerState,
 } from './data/defaultState';
-import { NavPage, OrgFolder, PlannerState } from './types/planner';
+import { NavPage, OrgFolder, PlannerState, Priority } from './types/planner';
 
 const AVATAR_URL = '/src/assets/images/user_avatar_1798562811464.jpg';
 
@@ -131,6 +144,8 @@ export default function App() {
   const [googleToken, setGoogleToken] = useState<string | null>(null);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [googleAuthNotice, setGoogleAuthNotice] = useState<string | null>(null);
+  const [isWorkspaceSyncing, setIsWorkspaceSyncing] = useState(false);
+  const lastWorkspaceSyncTokenRef = useRef<string | null>(null);
 
   // Free Firestore cloud sync state
   const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('idle');
@@ -325,8 +340,103 @@ export default function App() {
   const handleGoogleTokenExpired = useCallback(() => {
     clearAccessToken();
     setGoogleToken(null);
+    lastWorkspaceSyncTokenRef.current = null;
     setGoogleAuthNotice('Your Google session expired. Please sign in again to continue syncing.');
   }, []);
+
+  const syncGoogleWorkspaceNow = useCallback(
+    async (tokenOverride?: string | null) => {
+      const token = tokenOverride ?? googleToken;
+      if (!token) return;
+      setIsWorkspaceSyncing(true);
+      try {
+        const { timeMinIso, timeMaxIso } = getFourWeekWindow();
+        const [gEvents, gTasks] = await Promise.all([
+          fetchUpcomingCalendarEvents(token, 50, timeMinIso, timeMaxIso),
+          fetchGoogleTasks(token, 50),
+        ]);
+        const todayIso = isoDate();
+        setState((prev) => ({
+          ...prev,
+          ev: mergeGoogleEvents(prev.ev, gEvents),
+          tp: mergeGoogleTasks(prev.tp, gTasks, todayIso),
+        }));
+        lastWorkspaceSyncTokenRef.current = token;
+      } catch (err) {
+        if (err instanceof WorkspaceAuthError) {
+          handleGoogleTokenExpired();
+        }
+      } finally {
+        setIsWorkspaceSyncing(false);
+      }
+    },
+    [googleToken, handleGoogleTokenExpired]
+  );
+
+  // Automatically sync 4-week Google Calendar & Google Tasks once per fresh access token
+  useEffect(() => {
+    if (!googleToken) {
+      lastWorkspaceSyncTokenRef.current = null;
+      return;
+    }
+    if (lastWorkspaceSyncTokenRef.current === googleToken) return;
+    lastWorkspaceSyncTokenRef.current = googleToken;
+    void syncGoogleWorkspaceNow(googleToken);
+  }, [googleToken, syncGoogleWorkspaceNow]);
+
+  const handleToggleTask = useCallback(
+    (idx: number) => {
+      const target = latestStateRef.current.tp[idx];
+      if (!target) return;
+      const nextDone = target.d ? 0 : 1;
+      setState((prev) => ({
+        ...prev,
+        tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: nextDone } : item)),
+      }));
+      if (googleToken && target.googleTaskId) {
+        void toggleGoogleTaskStatus(googleToken, target.googleTaskId, Boolean(nextDone)).catch(
+          (err) => {
+            if (err instanceof WorkspaceAuthError) handleGoogleTokenExpired();
+          }
+        );
+      }
+    },
+    [googleToken, handleGoogleTokenExpired]
+  );
+
+  const handleAddTask = useCallback(
+    (task: { n: string; g: string; p: Priority; due: string }) => {
+      const cleanName = task.n.trim();
+      if (!cleanName) return;
+      setState((prev) => ({
+        ...prev,
+        tp: [...prev.tp, { n: cleanName, g: task.g, p: task.p, d: 0, due: task.due }],
+      }));
+      if (googleToken) {
+        const dueDate =
+          task.due === 'Today'
+            ? isoDate()
+            : /^\d{4}-\d{2}-\d{2}$/.test(task.due)
+            ? task.due
+            : undefined;
+        void createGoogleTask(googleToken, { title: cleanName, dueDate })
+          .then((created) => {
+            setState((prev) => ({
+              ...prev,
+              tp: prev.tp.map((item) =>
+                !item.googleTaskId && item.n === cleanName && item.due === task.due
+                  ? { ...item, googleTaskId: created.id }
+                  : item
+              ),
+            }));
+          })
+          .catch((err) => {
+            if (err instanceof WorkspaceAuthError) handleGoogleTokenExpired();
+          });
+      }
+    },
+    [googleToken, handleGoogleTokenExpired]
+  );
 
   // Persist changes to localStorage seamlessly
   useEffect(() => {
@@ -443,15 +553,33 @@ export default function App() {
               onGoogleSignIn={() => void handleGoogleSignIn()}
               onGoogleSignOut={() => void handleGoogleSignOut()}
               onGoogleTokenExpired={handleGoogleTokenExpired}
+              isWorkspaceSyncing={isWorkspaceSyncing}
+              onSyncWorkspace={() => void syncGoogleWorkspaceNow()}
+              onToggleTask={handleToggleTask}
+              onAddTask={handleAddTask}
             />
           )}
 
           {route.page === 'tasks' && (
-            <TasksView state={state} onUpdateState={updateState} />
+            <TasksView
+              state={state}
+              onUpdateState={updateState}
+              hasGoogleSync={Boolean(googleToken)}
+              isWorkspaceSyncing={isWorkspaceSyncing}
+              onSyncWorkspace={() => void syncGoogleWorkspaceNow()}
+              onToggleTask={handleToggleTask}
+              onAddTask={handleAddTask}
+            />
           )}
 
           {route.page === 'calendar' && (
-            <CalendarView state={state} onUpdateState={updateState} />
+            <CalendarView
+              state={state}
+              onUpdateState={updateState}
+              hasGoogleSync={Boolean(googleToken)}
+              isWorkspaceSyncing={isWorkspaceSyncing}
+              onSyncWorkspace={() => void syncGoogleWorkspaceNow()}
+            />
           )}
 
           {route.page === 'habits' && (

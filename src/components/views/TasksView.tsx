@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { PlannerState, Priority } from '../../types/planner';
 import { HeroBanner } from '../shared/HeroBanner';
 import { ProgressRing } from '../shared/ProgressRing';
@@ -8,11 +8,24 @@ import { TasksIconImg } from '../../data/brandIcons';
 interface TasksViewProps {
   state: PlannerState;
   onUpdateState: (updater: (prev: PlannerState) => PlannerState) => void;
+  hasGoogleSync?: boolean;
+  isWorkspaceSyncing?: boolean;
+  onSyncWorkspace?: () => void;
+  onToggleTask?: (idx: number) => void;
+  onAddTask?: (task: { n: string; g: string; p: Priority; due: string }) => void;
 }
 
 const FILTERS = ['All Tasks', 'High Priority', 'Today', 'Upcoming', 'Completed'] as const;
 
-export const TasksView: React.FC<TasksViewProps> = ({ state, onUpdateState }) => {
+export const TasksView: React.FC<TasksViewProps> = ({
+  state,
+  onUpdateState,
+  hasGoogleSync = false,
+  isWorkspaceSyncing = false,
+  onSyncWorkspace,
+  onToggleTask,
+  onAddTask,
+}) => {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All Tasks');
   const [taskName, setTaskName] = useState('');
   const [taskGroup, setTaskGroup] = useState('GSoC');
@@ -37,14 +50,17 @@ export const TasksView: React.FC<TasksViewProps> = ({ state, onUpdateState }) =>
 
   const handleAddTask = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!taskName.trim()) return;
-    onUpdateState((prev) => ({
-      ...prev,
-      tp: [
-        ...prev.tp,
-        { n: taskName.trim(), g: taskGroup.trim() || 'Personal', p: taskPriority, d: 0, due: 'Today' },
-      ],
-    }));
+    const val = taskName.trim();
+    if (!val) return;
+    const grp = taskGroup.trim() || (hasGoogleSync ? 'Google' : 'Personal');
+    if (onAddTask) {
+      onAddTask({ n: val, g: grp, p: taskPriority, due: 'Today' });
+    } else {
+      onUpdateState((prev) => ({
+        ...prev,
+        tp: [...prev.tp, { n: val, g: grp, p: taskPriority, d: 0, due: 'Today' }],
+      }));
+    }
     setTaskName('');
   };
 
@@ -101,10 +117,23 @@ export const TasksView: React.FC<TasksViewProps> = ({ state, onUpdateState }) =>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         <div className="space-y-4">
           <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5">
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#243238] mb-3">
-              <TasksIconImg className="w-6 h-6" />
-              Today’s Focus & Priority Tasks
-            </h2>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[#243238]">
+                <TasksIconImg className="w-6 h-6" />
+                Today’s Focus &amp; Priority Tasks
+              </h2>
+              {hasGoogleSync && onSyncWorkspace && (
+                <button
+                  type="button"
+                  onClick={onSyncWorkspace}
+                  disabled={isWorkspaceSyncing}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] px-2.5 py-1 text-xs font-medium text-[#45575f] cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isWorkspaceSyncing ? 'animate-spin' : ''}`} />
+                  Sync Google
+                </button>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {FILTERS.map((f) => (
                 <button
@@ -167,12 +196,16 @@ export const TasksView: React.FC<TasksViewProps> = ({ state, onUpdateState }) =>
                       <div key={`${t.n}-${idx}`} className="group flex items-center gap-2.5 py-2 text-xs">
                         <button
                           type="button"
-                          onClick={() =>
-                            onUpdateState((prev) => ({
-                              ...prev,
-                              tp: prev.tp.map((x, k) => (k === idx ? { ...x, d: x.d ? 0 : 1 } : x)),
-                            }))
-                          }
+                          onClick={() => {
+                            if (onToggleTask) {
+                              onToggleTask(idx);
+                            } else {
+                              onUpdateState((prev) => ({
+                                ...prev,
+                                tp: prev.tp.map((x, k) => (k === idx ? { ...x, d: x.d ? 0 : 1 } : x)),
+                              }));
+                            }
+                          }}
                           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border cursor-pointer ${
                             t.d ? 'bg-[#4b6b59] border-[#4b6b59] text-white' : 'border-[#c7c1b6]'
                           }`}

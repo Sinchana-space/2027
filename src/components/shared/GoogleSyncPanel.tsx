@@ -12,6 +12,7 @@ import {
 import { PlannerState } from '../../types/planner';
 import { isoDate } from '../../data/defaultState';
 import { safeUrl } from '../../utils/safeUrl';
+import { getFourWeekWindow, mapGoogleDueToPlanner } from '../../services/googleSyncHelpers';
 import {
   GCalendarEvent,
   GTaskItem,
@@ -96,11 +97,12 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
       setError(null);
       try {
         if (activeTab === 'calendar') {
-          setEvents(await fetchUpcomingCalendarEvents(accessToken));
+          const { timeMinIso, timeMaxIso } = getFourWeekWindow();
+          setEvents(await fetchUpcomingCalendarEvents(accessToken, 50, timeMinIso, timeMaxIso));
         } else if (activeTab === 'gmail') {
           setEmails(await fetchRecentEmails(accessToken, emailSearch));
         } else {
-          setTasks(await fetchGoogleTasks(accessToken));
+          setTasks(await fetchGoogleTasks(accessToken, 50));
         }
       } catch (err) {
         if (err instanceof WorkspaceAuthError) {
@@ -282,10 +284,29 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                 description: `Create "${title}" on ${date}${start ? ` at ${start}` : ' (all day)'} in your primary Google Calendar (${user.email}).`,
                 confirmLabel: 'Create Event',
                 onConfirm: async () => {
-                  await createCalendarEvent(accessToken, { summary: title, date, start });
+                  const created = await createCalendarEvent(accessToken, {
+                    summary: title,
+                    date,
+                    start,
+                  });
+                  onUpdateState((prev) => ({
+                    ...prev,
+                    ev: [
+                      ...prev.ev,
+                      {
+                        n: created.summary,
+                        date: created.date,
+                        start: created.start,
+                        end: created.end,
+                        type: 'Meeting',
+                        done: [],
+                        googleEventId: created.id,
+                      },
+                    ],
+                  }));
                   setNewEvTitle('');
                   setNewEvStart('');
-                  setNotice(`Added "${title}" to Google Calendar.`);
+                  setNotice(`Added "${title}" to Google Calendar & your 4-Week Calendar.`);
                   await loadWorkspaceData('calendar');
                 },
               });
@@ -366,7 +387,14 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                           ...prev,
                           ev: [
                             ...prev.ev,
-                            { n: ev.summary, date: ev.date, start: ev.start, end: ev.end, type: 'Meeting' },
+                            {
+                              n: ev.summary,
+                              date: ev.date,
+                              start: ev.start,
+                              end: ev.end,
+                              type: 'Meeting',
+                              googleEventId: ev.id,
+                            },
                           ],
                         }));
                         setNotice(`Imported "${ev.summary}" to your planner calendar.`);
@@ -536,10 +564,24 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                 description: `Create "${title}"${due ? ` due ${due}` : ''} in your default Google Tasks list (${user.email}).`,
                 confirmLabel: 'Create Task',
                 onConfirm: async () => {
-                  await createGoogleTask(accessToken, { title, dueDate: due });
+                  const created = await createGoogleTask(accessToken, { title, dueDate: due });
+                  onUpdateState((prev) => ({
+                    ...prev,
+                    tp: [
+                      ...prev.tp,
+                      {
+                        n: created.title,
+                        g: 'Google',
+                        p: 'Medium',
+                        d: created.status === 'completed' ? 1 : 0,
+                        due: mapGoogleDueToPlanner(created.due),
+                        googleTaskId: created.id,
+                      },
+                    ],
+                  }));
                   setNewTaskTitle('');
                   setNewTaskDue('');
-                  setNotice(`Added "${title}" to Google Tasks.`);
+                  setNotice(`Added "${title}" to Google Tasks & To-Do list.`);
                   await loadWorkspaceData('tasks');
                 },
               });
@@ -612,7 +654,14 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                           ...prev,
                           tp: [
                             ...prev.tp,
-                            { n: t.title, g: 'Google', p: 'Medium', d: done ? 1 : 0, due: t.due || 'Today' },
+                            {
+                              n: t.title,
+                              g: 'Google',
+                              p: 'Medium',
+                              d: done ? 1 : 0,
+                              due: mapGoogleDueToPlanner(t.due),
+                              googleTaskId: t.id,
+                            },
                           ],
                         }));
                         setNotice(`Imported "${t.title}" into your planner tasks.`);

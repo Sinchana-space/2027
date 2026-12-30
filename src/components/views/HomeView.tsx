@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
-import { NavPage, PlannerState } from '../../types/planner';
+import { NavPage, PlannerState, Priority } from '../../types/planner';
 import { isoDate, savePlannerState } from '../../data/defaultState';
 import { pickRandomQuote } from '../../data/quotes';
 import { safeUrl } from '../../utils/safeUrl';
@@ -44,6 +44,10 @@ interface HomeViewProps {
   onGoogleSignIn: () => void;
   onGoogleSignOut: () => void;
   onGoogleTokenExpired: () => void;
+  isWorkspaceSyncing?: boolean;
+  onSyncWorkspace?: () => void;
+  onToggleTask?: (idx: number) => void;
+  onAddTask?: (task: { n: string; g: string; p: Priority; due: string }) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -60,6 +64,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onGoogleSignIn,
   onGoogleSignOut,
   onGoogleTokenExpired,
+  isWorkspaceSyncing = false,
+  onSyncWorkspace,
+  onToggleTask,
+  onAddTask,
 }) => {
   const [taskTab, setTaskTab] = useState<0 | 1>(0);
   const [newTask, setNewTask] = useState('');
@@ -110,9 +118,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const inReview = allIssues.filter((i) => i.status === 'In Review').length;
   const merged = allIssues.filter((i) => i.status === 'Merged').length;
 
+  const isDueToday = (due?: string) => due === 'Today' || due === today;
   const visibleTasks = state.tp
     .map((t, idx) => ({ t, idx }))
-    .filter(({ t }) => (taskTab === 1 ? true : t.due === 'Today'));
+    .filter(({ t }) => (taskTab === 1 ? true : isDueToday(t.due)));
 
   // 28-day mini calendar strip starting Sunday
   const calStart = new Date();
@@ -121,10 +130,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const c = new Date(calStart);
     c.setDate(calStart.getDate() + i);
     const key = isoDate(c);
-    const events = state.ev.filter(
-      (v) => v.date === key || (v.rep && key > v.date && new Date(v.date + 'T12:00').getDay() === c.getDay())
-    );
-    return { dateNum: c.getDate(), key, event: events[0] };
+    const events = state.ev
+      .filter(
+        (v) => v.date === key || (v.rep && key > v.date && new Date(v.date + 'T12:00').getDay() === c.getDay())
+      )
+      .sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+    return { dateNum: c.getDate(), key, events };
   });
 
   const nextEvent = state.ev
@@ -138,13 +149,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
     e.preventDefault();
     const val = newTask.trim();
     if (!val) return;
-    onUpdateState((prev) => ({
-      ...prev,
-      tp: [
-        ...prev.tp,
-        { n: val, g: 'Personal', p: 'Medium', d: 0, due: taskTab === 1 ? 'This week' : 'Today' },
-      ],
-    }));
+    const due = taskTab === 1 ? 'This week' : 'Today';
+    if (onAddTask) {
+      onAddTask({ n: val, g: googleToken ? 'Google' : 'Personal', p: 'Medium', due });
+    } else {
+      onUpdateState((prev) => ({
+        ...prev,
+        tp: [...prev.tp, { n: val, g: 'Personal', p: 'Medium', d: 0, due }],
+      }));
+    }
     setNewTask('');
   };
 
@@ -440,18 +453,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Row 1: To-Do | Calendar | Quick Links */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <section className="lg:col-span-5 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <TasksIconImg className="w-5 h-5" />
-              To-Do: Today & This Week
+              To-Do: Today &amp; This Week
             </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('tasks')}
-              className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
-            >
-              Open board
-            </button>
+            <div className="flex items-center gap-2">
+              {googleToken && onSyncWorkspace && (
+                <button
+                  type="button"
+                  onClick={onSyncWorkspace}
+                  disabled={isWorkspaceSyncing}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] px-2 py-0.5 text-[11px] font-medium text-[#45575f] cursor-pointer disabled:opacity-50"
+                  title="Sync Google Tasks"
+                >
+                  <RefreshCw className={`w-3 h-3 ${isWorkspaceSyncing ? 'animate-spin' : ''}`} />
+                  Sync
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('tasks')}
+                className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
+              >
+                Open board
+              </button>
+            </div>
           </div>
           <div className="flex border-b border-[#e6e1d8] mb-2">
             {(['Today', 'This Week'] as const).map((label, i) => (
@@ -480,12 +507,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div key={`${t.n}-${idx}`} className="group flex items-center gap-2.5 py-2 text-xs">
                   <button
                     type="button"
-                    onClick={() =>
-                      onUpdateState((prev) => ({
-                        ...prev,
-                        tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: item.d ? 0 : 1 } : item)),
-                      }))
-                    }
+                    onClick={() => {
+                      if (onToggleTask) {
+                        onToggleTask(idx);
+                      } else {
+                        onUpdateState((prev) => ({
+                          ...prev,
+                          tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: item.d ? 0 : 1 } : item)),
+                        }));
+                      }
+                    }}
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border cursor-pointer ${
                       t.d ? 'bg-[#4b6b59] border-[#4b6b59] text-white' : 'border-[#c7c1b6] bg-white'
                     }`}
@@ -532,18 +563,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </section>
 
         <section className="lg:col-span-4 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <CalendarIconImg className="w-5 h-5" />
               4-Week Calendar
             </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('calendar')}
-              className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
-            >
-              Full view
-            </button>
+            <div className="flex items-center gap-2">
+              {googleToken && onSyncWorkspace && (
+                <button
+                  type="button"
+                  onClick={onSyncWorkspace}
+                  disabled={isWorkspaceSyncing}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] px-2 py-0.5 text-[11px] font-medium text-[#45575f] cursor-pointer disabled:opacity-50"
+                  title="Sync 4-Week Google Calendar"
+                >
+                  <RefreshCw className={`w-3 h-3 ${isWorkspaceSyncing ? 'animate-spin' : ''}`} />
+                  Sync
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('calendar')}
+                className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
+              >
+                Full view
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-7 text-center text-[10px] font-semibold text-[#816874] mb-1">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
@@ -553,20 +598,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="grid grid-cols-7 border-t border-l border-[#efece5] flex-1">
             {calDays.map((c) => {
               const isToday = c.key === today;
+              const allTitles = c.events.map((ev) => (ev.start ? `${ev.start} ${ev.n}` : ev.n)).join('\n');
               return (
                 <div
                   key={c.key}
-                  className={`min-h-[42px] border-r border-b border-[#efece5] p-1 text-[10px] tabular-nums ${
-                    isToday ? 'bg-[#e5ede8] font-bold text-[#3b5547]' : 'text-[#45575f]'
+                  title={allTitles || undefined}
+                  onClick={() => onNavigate('calendar')}
+                  className={`min-h-[46px] border-r border-b border-[#efece5] p-1 text-[10px] tabular-nums cursor-pointer transition-colors ${
+                    isToday ? 'bg-[#e5ede8] font-bold text-[#3b5547]' : 'text-[#45575f] hover:bg-[#f4f1ec]'
                   }`}
                 >
                   <div>{c.dateNum}</div>
-                  {c.event && (
+                  {c.events.slice(0, 2).map((ev, idx) => (
                     <div
-                      title={c.event.n}
-                      className="mt-0.5 truncate rounded bg-[#e6efff] px-1 text-[9px] text-[#1d4ed8]"
+                      key={`${ev.googleEventId || ev.n}-${idx}`}
+                      className={`mt-0.5 truncate rounded px-1 text-[9px] font-medium ${
+                        ev.googleEventId
+                          ? 'bg-[#e4ecef] text-[#314851]'
+                          : 'bg-[#e6efff] text-[#1d4ed8]'
+                      }`}
                     >
-                      {c.event.n}
+                      {ev.n}
+                    </div>
+                  ))}
+                  {c.events.length > 2 && (
+                    <div className="mt-0.5 text-[9px] text-[#5f6f76] font-medium">
+                      +{c.events.length - 2} more
                     </div>
                   )}
                 </div>
