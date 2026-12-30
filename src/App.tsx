@@ -221,8 +221,43 @@ export default function App() {
         ownerEmail: prev.ownerEmail || result.user.email || 'sinchanas.space@gmail.com',
         ownerName: prev.ownerName || result.user.displayName?.split(' ')[0] || 'Sinchana',
       }));
-    } catch {
-      setGoogleAuthNotice('Sign-in was cancelled or blocked. Please allow pop-ups and try again.');
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      const message = err instanceof Error ? err.message : '';
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+
+      if (code === 'auth/unauthorized-domain') {
+        setGoogleAuthNotice(
+          `Google Sign-In is blocked for "${host}". Add this domain under Firebase Console → Authentication → Settings → Authorized domains, and allow this origin in your Google OAuth client.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setGoogleAuthNotice(
+          'Your browser blocked the Google sign-in pop-up. Please allow pop-ups for this site and try again.'
+        );
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setGoogleAuthNotice('Sign-in was cancelled before completing. Please try again.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setGoogleAuthNotice(
+          'Google Sign-In is not enabled for this Firebase project. Enable it under Firebase Console → Authentication → Sign-in method.'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setGoogleAuthNotice(
+          'Network error while connecting to Google Sign-In. Check your connection and try again.'
+        );
+      } else if (code === 'auth/invalid-api-key' || code === 'auth/configuration-not-found') {
+        setGoogleAuthNotice(
+          'Google Sign-In configuration is invalid or missing for this deployment.'
+        );
+      } else if (code) {
+        setGoogleAuthNotice(`Sign-in failed (${code}). ${message || 'Please try again.'}`);
+      } else {
+        setGoogleAuthNotice(
+          message || 'Sign-in was cancelled or blocked. Please allow pop-ups and try again.'
+        );
+      }
     } finally {
       setIsGoogleSigningIn(false);
     }
