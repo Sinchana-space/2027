@@ -214,6 +214,7 @@ export default function App() {
     setGoogleAuthNotice(null);
     try {
       const result = await googleSignIn();
+      if (!result) return;
       setGoogleUser(result.user);
       setGoogleToken(result.accessToken);
       setState((prev) => ({
@@ -229,7 +230,11 @@ export default function App() {
       const message = err instanceof Error ? err.message : '';
       const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
 
-      if (code === 'auth/unauthorized-domain') {
+      if (code === 'auth/popup-unavailable' || message.includes('window.open is not a function')) {
+        setGoogleAuthNotice(
+          'This embedded window disables sign-in pop-ups (window.open). Open the app directly in a regular browser tab to sign in with Google.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
         setGoogleAuthNotice(
           `Google Sign-In is blocked for "${host}". Add this domain under Firebase Console → Authentication → Settings → Authorized domains, and allow this origin in your Google OAuth client.`
         );

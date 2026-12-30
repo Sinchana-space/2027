@@ -20,15 +20,13 @@ import { User } from 'firebase/auth';
 import { HeroBanner } from '../shared/HeroBanner';
 import { ProgressRing } from '../shared/ProgressRing';
 import { GoogleSyncPanel } from '../shared/GoogleSyncPanel';
+import { QuickLinkIcon, deriveLinkLabel } from '../shared/QuickLinkIcon';
 import {
   CalendarIconImg,
-  DiscordIconImg,
   FolderIconImg,
-  GitHubIconImg,
   JobsIconImg,
   JournalIconImg,
   LeetCodeIconImg,
-  MailIconImg,
   TasksIconImg,
 } from '../../data/brandIcons';
 
@@ -153,10 +151,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const handleAddLink = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanUrl = safeUrl(linkUrl);
-    if (!linkName.trim() || cleanUrl === '#') return;
+    if (cleanUrl === '#') return;
+    const finalName = linkName.trim() || deriveLinkLabel(cleanUrl) || cleanUrl.replace(/^https?:\/\//i, '');
     onUpdateState((prev) => ({
       ...prev,
-      links: [...prev.links, { name: linkName.trim(), url: cleanUrl, color: '#c93b78' }],
+      links: [...prev.links, { name: finalName, url: cleanUrl, color: '#c93b78' }],
     }));
     setLinkName('');
     setLinkUrl('');
@@ -593,32 +592,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 className="group relative flex flex-col justify-between rounded-xl border border-[#ecdde5] bg-[#fdf9fb] p-2.5 h-[72px] hover:border-[#c93b78]/40 transition-colors"
               >
                 <div className="flex items-center justify-between">
-                  {(() => {
-                    const lower = `${l.name} ${l.url}`.toLowerCase();
-                    if (lower.includes('github')) {
-                      return <GitHubIconImg className="w-7 h-7 rounded-lg" />;
-                    }
-                    if (lower.includes('discord')) {
-                      return <DiscordIconImg className="w-7 h-7 rounded-lg" />;
-                    }
-                    if (lower.includes('mail') || lower.includes('list') || lower.includes('discuss') || lower.includes('groups.google')) {
-                      return <MailIconImg className="w-7 h-7" />;
-                    }
-                    if (lower.includes('journal') || lower.includes('doc') || lower.includes('guide') || lower.includes('portal')) {
-                      return (
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#faf7f2] border border-[#e6dfd5]">
-                          <JournalIconImg className="w-5 h-5" />
-                        </span>
-                      );
-                    }
-                    return (
-                      <span
-                        className="h-3.5 w-3.5 rounded-full"
-                        style={{ backgroundColor: l.color }}
-                        aria-hidden="true"
-                      />
-                    );
-                  })()}
+                  <QuickLinkIcon name={l.name} url={l.url} color={l.color} />
                   <button
                     type="button"
                     onClick={() =>
@@ -654,19 +628,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
           {showLinkForm && (
             <form onSubmit={handleAddLink} className="mt-3 space-y-2 border-t border-[#f5edf1] pt-3">
+              <div className="flex items-center gap-2">
+                <QuickLinkIcon name={linkName || deriveLinkLabel(linkUrl)} url={linkUrl} sizeClass="w-8 h-8" />
+                <input
+                  required
+                  type="text"
+                  inputMode="url"
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  placeholder="https://... or site.com"
+                  className="flex-1 min-w-0 rounded-lg border border-[#e6d2dc] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+                />
+              </div>
               <input
-                required
                 value={linkName}
                 onChange={(e) => setLinkName(e.target.value)}
-                placeholder="Link name"
-                className="w-full rounded-lg border border-[#e6d2dc] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
-              />
-              <input
-                required
-                type="url"
-                value={linkUrl}
-                onChange={(e) => setLinkUrl(e.target.value)}
-                placeholder="https://..."
+                placeholder="Link name (optional)"
                 className="w-full rounded-lg border border-[#e6d2dc] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
               />
               <button

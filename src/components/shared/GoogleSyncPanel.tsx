@@ -163,7 +163,21 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                   : <>Sign in with <span className="font-medium text-[#23151c]">{state.ownerEmail}</span> to sync live calendar events, mailing-list &amp; job emails, drafts, and tasks. Nothing is modified without your confirmation.</>}
               </p>
               {authNotice && (
-                <p className="text-xs text-rose-700 mt-1.5">{authNotice}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p className="text-xs text-rose-700">{authNotice}</p>
+                  {typeof window !== 'undefined' &&
+                    (typeof window.open !== 'function' || authNotice.includes('window.open')) && (
+                      <a
+                        href={window.location.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#c93b78] hover:underline whitespace-nowrap"
+                      >
+                        Open in browser tab
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                </div>
               )}
             </div>
           </div>
