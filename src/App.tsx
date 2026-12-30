@@ -61,6 +61,64 @@ const parseHash = (): { page: NavPage; orgId: string | null } => {
 
 export type CloudSyncStatus = 'idle' | 'loading' | 'saving' | 'synced' | 'error';
 
+const formatAuthError = (err: unknown): string => {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+  const message = err instanceof Error ? err.message : '';
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+
+  if (code === 'auth/popup-unavailable' || message.includes('window.open is not a function')) {
+    return 'This embedded window disables sign-in pop-ups (window.open). Open the app directly in a regular browser tab to sign in with Google.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return `Google Sign-In is blocked for "${host}". Add this domain under Firebase Console → Authentication → Settings → Authorized domains, and allow this origin in your Google OAuth client.`;
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Your browser blocked the Google sign-in pop-up. Please allow pop-ups for this site and try again.';
+  }
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Sign-in was cancelled before completing. Please try again.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Google Sign-In is not enabled for this Firebase project. Enable it under Firebase Console → Authentication → Sign-in method.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error while connecting to Google Sign-In. Check your connection and try again.';
+  }
+  if (code === 'auth/invalid-api-key' || code === 'auth/configuration-not-found') {
+    return 'Google Sign-In configuration is invalid or missing for this deployment.';
+  }
+  if (code) {
+    return `Sign-in failed (${code}). ${message || 'Please try again.'}`;
+  }
+  return message || 'Sign-in was cancelled or blocked. Please allow pop-ups and try again.';
+};
+
+const formatCloudError = (err: unknown, fallback: string): string => {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  try {
+    const parsed = JSON.parse(raw) as { error?: string };
+    const detail = parsed?.error || '';
+    if (detail.includes('Quota exceeded')) {
+      return 'Daily free cloud sync quota reached. It resets at midnight Pacific—local copy is safe.';
+    }
+    if (detail.includes('Missing or insufficient permissions') || detail.includes('permission-denied')) {
+      return 'Cloud sync permission denied for this account or deployment. Verify your email is verified and Firestore rules are deployed.';
+    }
+    if (detail.includes('offline') || detail.includes('unavailable')) {
+      return 'Cloud backup is offline right now. Your changes are still saved in this browser.';
+    }
+    if (detail) {
+      return `${fallback} (${detail.slice(0, 120)})`;
+    }
+  } catch {
+    // Not structured JSON error
+  }
+  return fallback;
+};
+
 export default function App() {
   const [state, setState] = useState<PlannerState>(() => loadPlannerState());
   const [route, setRoute] = useState<{ page: NavPage; orgId: string | null }>(() =>
@@ -97,6 +155,7 @@ export default function App() {
       (signedInUser, token) => {
         setGoogleUser(signedInUser);
         setGoogleToken(token);
+        setGoogleAuthNotice(null);
       },
       () => {
         setGoogleUser(null);
@@ -105,6 +164,9 @@ export default function App() {
         lastSyncedJsonRef.current = null;
         setCloudStatus('idle');
         setCloudError(null);
+      },
+      (err) => {
+        setGoogleAuthNotice(formatAuthError(err));
       }
     );
     return unsub;
@@ -141,10 +203,15 @@ export default function App() {
           setCloudStatus('synced');
           setCloudLastSynced(new Date().toISOString());
         }
-      } catch {
+      } catch (err) {
         if (cancelled) return;
         setCloudStatus('error');
-        setCloudError('Could not reach cloud backup. Your changes are still saved in this browser.');
+        setCloudError(
+          formatCloudError(
+            err,
+            'Could not reach cloud backup. Your changes are still saved in this browser.'
+          )
+        );
       }
     })();
 
@@ -174,9 +241,14 @@ export default function App() {
           setCloudStatus('synced');
           setCloudLastSynced(new Date().toISOString());
         })
-        .catch(() => {
+        .catch((err) => {
           setCloudStatus('error');
-          setCloudError('Cloud save paused. Changes are safely saved in this browser.');
+          setCloudError(
+            formatCloudError(
+              err,
+              'Cloud save paused. Changes are safely saved in this browser.'
+            )
+          );
         });
     }, 2500);
 
@@ -203,9 +275,14 @@ export default function App() {
       cloudReadyUidRef.current = uid;
       setCloudStatus('synced');
       setCloudLastSynced(new Date().toISOString());
-    } catch {
+    } catch (err) {
       setCloudStatus('error');
-      setCloudError('Could not sync right now. Please check your connection and try again.');
+      setCloudError(
+        formatCloudError(
+          err,
+          'Could not sync right now. Please check your connection and try again.'
+        )
+      );
     }
   }, [googleUser?.uid]);
 
@@ -223,46 +300,7 @@ export default function App() {
         ownerName: prev.ownerName || result.user.displayName?.split(' ')[0] || 'Sinchana',
       }));
     } catch (err: unknown) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code || '')
-          : '';
-      const message = err instanceof Error ? err.message : '';
-      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-
-      if (code === 'auth/popup-unavailable' || message.includes('window.open is not a function')) {
-        setGoogleAuthNotice(
-          'This embedded window disables sign-in pop-ups (window.open). Open the app directly in a regular browser tab to sign in with Google.'
-        );
-      } else if (code === 'auth/unauthorized-domain') {
-        setGoogleAuthNotice(
-          `Google Sign-In is blocked for "${host}". Add this domain under Firebase Console → Authentication → Settings → Authorized domains, and allow this origin in your Google OAuth client.`
-        );
-      } else if (code === 'auth/popup-blocked') {
-        setGoogleAuthNotice(
-          'Your browser blocked the Google sign-in pop-up. Please allow pop-ups for this site and try again.'
-        );
-      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setGoogleAuthNotice('Sign-in was cancelled before completing. Please try again.');
-      } else if (code === 'auth/operation-not-allowed') {
-        setGoogleAuthNotice(
-          'Google Sign-In is not enabled for this Firebase project. Enable it under Firebase Console → Authentication → Sign-in method.'
-        );
-      } else if (code === 'auth/network-request-failed') {
-        setGoogleAuthNotice(
-          'Network error while connecting to Google Sign-In. Check your connection and try again.'
-        );
-      } else if (code === 'auth/invalid-api-key' || code === 'auth/configuration-not-found') {
-        setGoogleAuthNotice(
-          'Google Sign-In configuration is invalid or missing for this deployment.'
-        );
-      } else if (code) {
-        setGoogleAuthNotice(`Sign-in failed (${code}). ${message || 'Please try again.'}`);
-      } else {
-        setGoogleAuthNotice(
-          message || 'Sign-in was cancelled or blocked. Please allow pop-ups and try again.'
-        );
-      }
+      setGoogleAuthNotice(formatAuthError(err));
     } finally {
       setIsGoogleSigningIn(false);
     }
@@ -477,6 +515,7 @@ export default function App() {
           onCloudSyncNow={() => void handleManualCloudSync()}
           onGoogleSignIn={() => void handleGoogleSignIn()}
           isGoogleSigningIn={isGoogleSigningIn}
+          googleAuthNotice={googleAuthNotice}
         />
       )}
     </div>

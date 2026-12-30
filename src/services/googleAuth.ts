@@ -43,7 +43,8 @@ const isInIframe = (): boolean => {
 
 export const initAuth = (
   onAuthSuccess?: (user: User, token: string | null) => void,
-  onAuthFailure?: () => void
+  onAuthFailure?: () => void,
+  onAuthError?: (err: unknown) => void
 ) => {
   // Capture OAuth access token when returning from a redirect sign-in (top-level windows)
   void getRedirectResult(auth)
@@ -55,8 +56,8 @@ export const initAuth = (
       }
       onAuthSuccess?.(result.user, cachedAccessToken);
     })
-    .catch(() => {
-      // Ignore redirect errors when no redirect flow was initiated
+    .catch((err) => {
+      onAuthError?.(err);
     });
 
   return onAuthStateChanged(auth, (user: User | null) => {
@@ -71,7 +72,7 @@ export const initAuth = (
 
 export const googleSignIn = async (): Promise<{
   user: User;
-  accessToken: string;
+  accessToken: string | null;
 } | null> => {
   const canOpenPopup = typeof window !== 'undefined' && typeof window.open === 'function';
 
@@ -97,10 +98,7 @@ export const googleSignIn = async (): Promise<{
   try {
     const result = await signInWithPopup(auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Could not obtain Google access token. Please try again.');
-    }
-    cachedAccessToken = credential.accessToken;
+    cachedAccessToken = credential?.accessToken ?? null;
     return { user: result.user, accessToken: cachedAccessToken };
   } finally {
     isSigningIn = false;

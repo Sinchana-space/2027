@@ -17,6 +17,7 @@ interface BackupModalProps {
   onCloudSyncNow?: () => void;
   onGoogleSignIn?: () => void;
   isGoogleSigningIn?: boolean;
+  googleAuthNotice?: string | null;
 }
 
 export const BackupModal: React.FC<BackupModalProps> = ({
@@ -32,6 +33,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   onCloudSyncNow,
   onGoogleSignIn,
   isGoogleSigningIn,
+  googleAuthNotice,
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -170,7 +172,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               <Cloud className="w-4 h-4 text-[#4b6b59] shrink-0" />
               <div className="min-w-0">
                 <div className="text-xs font-bold text-[#243238]">Free Cloud Sync</div>
-                <div className="text-[11px] text-[#56656c] truncate">
+                <div className={`text-[11px] leading-snug ${cloudStatus === 'error' ? 'text-rose-700' : 'text-[#56656c]'}`}>
                   {cloudEmail
                     ? cloudStatus === 'saving'
                       ? 'Saving changes to your cloud backup...'
@@ -213,6 +215,22 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               </button>
             ) : null}
           </div>
+          {googleAuthNotice && (
+            <div className="pt-1 border-t border-[#e5e0d7] flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-[11px] text-rose-700 leading-snug">{googleAuthNotice}</p>
+              {typeof window !== 'undefined' &&
+                (typeof window.open !== 'function' || googleAuthNotice.includes('window.open')) && (
+                  <a
+                    href={window.location.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-semibold text-[#4b6b59] hover:underline whitespace-nowrap"
+                  >
+                    Open in browser tab
+                  </a>
+                )}
+            </div>
+          )}
         </div>
 
         <p className="text-xs text-[#56656c] leading-relaxed">
