@@ -1,16 +1,28 @@
 import React, { useEffect, useState } from 'react';
+import { User } from 'firebase/auth';
 import { ChevronLeft, ChevronRight, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { EventType, PlannerState } from '../../types/planner';
 import { isoDate } from '../../data/defaultState';
 import { HeroBanner } from '../shared/HeroBanner';
 import { ProgressRing } from '../shared/ProgressRing';
+import { CalendarEmailPanel } from '../shared/CalendarEmailPanel';
 
 interface CalendarViewProps {
   state: PlannerState;
   onUpdateState: (updater: (prev: PlannerState) => PlannerState) => void;
   hasGoogleSync?: boolean;
   isWorkspaceSyncing?: boolean;
+  workspaceSyncError?: string | null;
+  workspaceLastSynced?: string | null;
   onSyncWorkspace?: () => void;
+  onAddEvent?: (event: { n: string; date: string; start?: string; end?: string; type: EventType; rep?: boolean }) => void;
+  googleUser?: User | null;
+  googleToken?: string | null;
+  isGoogleSigningIn?: boolean;
+  googleAuthNotice?: string | null;
+  onGoogleSignIn?: () => void;
+  onGoogleSignOut?: () => void;
+  onGoogleTokenExpired?: () => void;
 }
 
 const EVENT_COLORS: Record<EventType, { bg: string; bar: string; text: string }> = {
@@ -36,7 +48,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onUpdateState,
   hasGoogleSync = false,
   isWorkspaceSyncing = false,
+  workspaceSyncError = null,
+  workspaceLastSynced = null,
   onSyncWorkspace,
+  onAddEvent,
+  googleUser = null,
+  googleToken = null,
+  isGoogleSigningIn = false,
+  googleAuthNotice = null,
+  onGoogleSignIn,
+  onGoogleSignOut,
+  onGoogleTokenExpired,
 }) => {
   const now = isoDate();
   const [view, setView] = useState<'Month' | 'Week' | 'Day'>('Month');
@@ -92,10 +114,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const handleAddEvent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!evTitle.trim()) return;
-    onUpdateState((prev) => ({
-      ...prev,
-      ev: [...prev.ev, { n: evTitle.trim(), date: evDate, start: evStart, end: evEnd, type: evType, rep: evRep, done: [] }],
-    }));
+    const payload = { n: evTitle.trim(), date: evDate, start: evStart, end: evEnd, type: evType, rep: evRep };
+    if (onAddEvent) {
+      onAddEvent(payload);
+    } else {
+      onUpdateState((prev) => ({
+        ...prev,
+        ev: [...prev.ev, { ...payload, done: [] }],
+      }));
+    }
     setEvTitle('');
     setPick(evDate);
   };
@@ -256,6 +283,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </div>
           </div>
 
+          {workspaceSyncError && (
+            <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              {workspaceSyncError}
+            </p>
+          )}
+          {!workspaceSyncError && hasGoogleSync && workspaceLastSynced && (
+            <p className="mb-3 text-[11px] text-[#56656c]">
+              Google Calendar synced at {new Date(workspaceLastSynced).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} — new events you add here also save to Google Calendar.
+            </p>
+          )}
+
           {view !== 'Day' ? (
             <div className="grid grid-cols-7 border-t border-l border-[#efece5]">
               {DAYS_HEADER.map((d) => (
@@ -396,6 +434,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </section>
         </div>
       </div>
+
+      <CalendarEmailPanel
+        ownerEmail={state.ownerEmail}
+        user={googleUser}
+        accessToken={googleToken}
+        isSigningIn={isGoogleSigningIn}
+        authNotice={googleAuthNotice}
+        onSignIn={() => onGoogleSignIn?.()}
+        onSignOut={() => onGoogleSignOut?.()}
+        onTokenExpired={() => onGoogleTokenExpired?.()}
+      />
     </div>
   );
 };

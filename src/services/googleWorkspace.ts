@@ -26,6 +26,8 @@ export interface GmailMessageSummary {
 
 export interface GTaskItem {
   id: string;
+  listId?: string;
+  listTitle?: string;
   title: string;
   status: 'needsAction' | 'completed';
   due?: string;
@@ -253,42 +255,77 @@ export async function createGmailDraft(
 
 export async function fetchGoogleTasks(
   token: string,
-  maxResults = 25
+  maxResults = 100
 ): Promise<GTaskItem[]> {
-  const data = await wsFetch<{
-    items?: Array<{
-      id?: string;
-      title?: string;
-      status?: 'needsAction' | 'completed';
-      due?: string;
-      notes?: string;
-    }>;
-  }>(
-    `https://tasks.googleapis.com/tasks/v1/lists/@default/tasks?showCompleted=true&maxResults=${maxResults}`,
-    token
+  type RawTask = {
+    id?: string;
+    title?: string;
+    status?: 'needsAction' | 'completed';
+    due?: string;
+    notes?: string;
+    deleted?: boolean;
+  };
+
+  let lists: Array<{ id: string; title: string }> = [{ id: '@default', title: 'My Tasks' }];
+  try {
+    const listData = await wsFetch<{ items?: Array<{ id?: string; title?: string }> }>(
+      'https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=20',
+      token
+    );
+    const parsed = (listData.items || [])
+      .filter((l) => Boolean(l.id))
+      .map((l) => ({ id: String(l.id), title: String(l.title || 'My Tasks') }));
+    if (parsed.length > 0) lists = parsed;
+  } catch (err) {
+    if (err instanceof WorkspaceAuthError) throw err;
+    // Fallback cleanly to @default list if listing fails
+  }
+
+  const all: GTaskItem[] = [];
+  const results = await Promise.allSettled(
+    lists.map(async (list) => {
+      const data = await wsFetch<{ items?: RawTask[] }>(
+        `https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(list.id)}/tasks?showCompleted=true&showHidden=false&maxResults=${maxResults}`,
+        token
+      );
+      return { list, items: data.items || [] };
+    })
   );
 
-  return (data.items || [])
-    .filter((t) => Boolean(t.id && t.title))
-    .map((t) => ({
-      id: String(t.id),
-      title: String(t.title),
-      status: t.status === 'completed' ? 'completed' : 'needsAction',
-      due: t.due ? t.due.slice(0, 10) : undefined,
-      notes: t.notes,
-    }));
+  for (const res of results) {
+    if (res.status === 'rejected') {
+      if (res.reason instanceof WorkspaceAuthError) throw res.reason;
+      continue;
+    }
+    const { list, items } = res.value;
+    for (const t of items) {
+      if (!t.id || !t.title || t.deleted) continue;
+      all.push({
+        id: String(t.id),
+        listId: list.id,
+        listTitle: list.title,
+        title: String(t.title),
+        status: t.status === 'completed' ? 'completed' : 'needsAction',
+        due: t.due ? t.due.slice(0, 10) : undefined,
+        notes: t.notes,
+      });
+    }
+  }
+
+  return all;
 }
 
 export async function createGoogleTask(
   token: string,
-  payload: { title: string; dueDate?: string; notes?: string }
+  payload: { title: string; dueDate?: string; notes?: string; listId?: string }
 ): Promise<GTaskItem> {
+  const listId = payload.listId || '@default';
   const body: Record<string, string> = { title: payload.title };
   if (payload.dueDate) body.due = new Date(`${payload.dueDate}T12:00:00Z`).toISOString();
   if (payload.notes) body.notes = payload.notes;
 
   const created = await wsFetch<{ id: string; title: string; status?: 'needsAction' | 'completed' }>(
-    'https://tasks.googleapis.com/tasks/v1/lists/@default/tasks',
+    `https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(listId)}/tasks`,
     token,
     {
       method: 'POST',
@@ -298,6 +335,7 @@ export async function createGoogleTask(
 
   return {
     id: created.id,
+    listId,
     title: created.title,
     status: created.status === 'completed' ? 'completed' : 'needsAction',
     due: payload.dueDate,
@@ -307,10 +345,11 @@ export async function createGoogleTask(
 export async function toggleGoogleTaskStatus(
   token: string,
   taskId: string,
-  completed: boolean
+  completed: boolean,
+  listId = '@default'
 ): Promise<void> {
   await wsFetch<unknown>(
-    `https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${encodeURIComponent(taskId)}`,
+    `https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(taskId)}`,
     token,
     {
       method: 'PATCH',
@@ -320,4 +359,24 @@ export async function toggleGoogleTaskStatus(
       }),
     }
   );
+}
+
+export async function deleteGoogleTask(
+  token: string,
+  taskId: string,
+  listId = '@default'
+): Promise<void> {
+  const res = await fetch(
+    `https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(taskId)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+  if (res.status === 401) throw new WorkspaceAuthError();
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`Could not delete Google Task (${res.status})`);
+  }
 }

@@ -101,6 +101,7 @@ export interface TaskItem {
   d: number; // 0 or 1
   due: string;
   googleTaskId?: string;
+  googleTaskListId?: string;
 }
 
 export interface MilestoneItem {

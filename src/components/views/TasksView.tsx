@@ -13,6 +13,7 @@ interface TasksViewProps {
   onSyncWorkspace?: () => void;
   onToggleTask?: (idx: number) => void;
   onAddTask?: (task: { n: string; g: string; p: Priority; due: string }) => void;
+  onDeleteTask?: (idx: number) => void;
 }
 
 const FILTERS = ['All Tasks', 'High Priority', 'Today', 'Upcoming', 'Completed'] as const;
@@ -25,6 +26,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
   onSyncWorkspace,
   onToggleTask,
   onAddTask,
+  onDeleteTask,
 }) => {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All Tasks');
   const [taskName, setTaskName] = useState('');
@@ -219,9 +221,13 @@ export const TasksView: React.FC<TasksViewProps> = ({
                         <span className="text-[11px] text-[#7a8b84] tabular-nums">{t.due}</span>
                         <button
                           type="button"
-                          onClick={() =>
-                            onUpdateState((prev) => ({ ...prev, tp: prev.tp.filter((_, k) => k !== idx) }))
-                          }
+                          onClick={() => {
+                            if (onDeleteTask) {
+                              onDeleteTask(idx);
+                            } else {
+                              onUpdateState((prev) => ({ ...prev, tp: prev.tp.filter((_, k) => k !== idx) }));
+                            }
+                          }}
                           className="opacity-0 group-hover:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

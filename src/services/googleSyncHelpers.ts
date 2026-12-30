@@ -8,12 +8,17 @@ export function getFourWeekWindow(anchor = new Date()): {
   timeMinIso: string;
   timeMaxIso: string;
 } {
-  const startDate = new Date(anchor);
-  startDate.setHours(0, 0, 0, 0);
-  startDate.setDate(startDate.getDate() - startDate.getDay());
+  const startOfWeek = new Date(anchor);
+  startOfWeek.setHours(0, 0, 0, 0);
+  startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
 
-  const endDate = new Date(startDate);
-  endDate.setDate(startDate.getDate() + 28);
+  const startOfMonth = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  const startDate = startOfMonth < startOfWeek ? startOfMonth : startOfWeek;
+
+  const endDate = new Date(anchor);
+  endDate.setDate(endDate.getDate() + 62);
   endDate.setHours(23, 59, 59, 999);
 
   return {
@@ -85,6 +90,14 @@ export function mergeGoogleEvents(
   return next;
 }
 
+export function endOfCurrentWeekIso(anchor = new Date()): string {
+  const d = new Date(anchor);
+  d.setHours(12, 0, 0, 0);
+  const daysUntilSunday = (7 - d.getDay()) % 7 || 7;
+  d.setDate(d.getDate() + daysUntilSunday);
+  return isoDate(d);
+}
+
 export function mergeGoogleTasks(
   existing: TaskItem[],
   remote: GTaskItem[],
@@ -95,6 +108,8 @@ export function mergeGoogleTasks(
   for (const g of remote) {
     const mappedDue = mapGoogleDueToPlanner(g.due, todayIso);
     const doneVal = g.status === 'completed' ? 1 : 0;
+    const groupLabel =
+      g.listTitle && g.listTitle.toLowerCase() !== 'my tasks' ? g.listTitle : 'Google';
 
     const byIdIdx = next.findIndex((t) => t.googleTaskId === g.id);
     if (byIdIdx !== -1) {
@@ -102,7 +117,8 @@ export function mergeGoogleTasks(
         ...next[byIdIdx],
         n: g.title,
         d: doneVal,
-        due: mappedDue,
+        due: g.due ? mappedDue : next[byIdIdx].due || mappedDue,
+        googleTaskListId: g.listId || next[byIdIdx].googleTaskListId,
       };
       continue;
     }
@@ -116,6 +132,7 @@ export function mergeGoogleTasks(
       next[matchIdx] = {
         ...next[matchIdx],
         googleTaskId: g.id,
+        googleTaskListId: g.listId,
         d: doneVal,
         due: g.due ? mappedDue : next[matchIdx].due,
       };
@@ -124,11 +141,12 @@ export function mergeGoogleTasks(
 
     next.push({
       n: g.title,
-      g: 'Google',
+      g: groupLabel,
       p: 'Medium',
       d: doneVal,
       due: mappedDue,
       googleTaskId: g.id,
+      googleTaskListId: g.listId,
     });
   }
 

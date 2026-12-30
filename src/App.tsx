@@ -25,12 +25,15 @@ import {
 } from './services/firestoreSync';
 import {
   WorkspaceAuthError,
+  createCalendarEvent,
   createGoogleTask,
+  deleteGoogleTask,
   fetchGoogleTasks,
   fetchUpcomingCalendarEvents,
   toggleGoogleTaskStatus,
 } from './services/googleWorkspace';
 import {
+  endOfCurrentWeekIso,
   getFourWeekWindow,
   mergeGoogleEvents,
   mergeGoogleTasks,
@@ -41,7 +44,7 @@ import {
   loadPlannerState,
   savePlannerState,
 } from './data/defaultState';
-import { NavPage, OrgFolder, PlannerState, Priority } from './types/planner';
+import { EventType, NavPage, OrgFolder, PlannerState, Priority } from './types/planner';
 
 const AVATAR_URL = '/src/assets/images/user_avatar_1798562811464.jpg';
 
@@ -145,12 +148,15 @@ export default function App() {
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [googleAuthNotice, setGoogleAuthNotice] = useState<string | null>(null);
   const [isWorkspaceSyncing, setIsWorkspaceSyncing] = useState(false);
+  const [workspaceSyncError, setWorkspaceSyncError] = useState<string | null>(null);
+  const [workspaceLastSynced, setWorkspaceLastSynced] = useState<string | null>(null);
   const lastWorkspaceSyncTokenRef = useRef<string | null>(null);
 
   // Free Firestore cloud sync state
   const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('idle');
   const [cloudError, setCloudError] = useState<string | null>(null);
   const [cloudLastSynced, setCloudLastSynced] = useState<string | null>(null);
+  const [cloudLoadedForUid, setCloudLoadedForUid] = useState<string | null>(null);
   const cloudReadyUidRef = useRef<string | null>(null);
   const lastSyncedJsonRef = useRef<string | null>(null);
   const latestStateRef = useRef<PlannerState>(state);
@@ -177,6 +183,7 @@ export default function App() {
         setGoogleToken(null);
         cloudReadyUidRef.current = null;
         lastSyncedJsonRef.current = null;
+        setCloudLoadedForUid(null);
         setCloudStatus('idle');
         setCloudError(null);
       },
@@ -209,6 +216,7 @@ export default function App() {
           savePlannerState(cloudState);
           setCloudStatus('synced');
           setCloudLastSynced(new Date().toISOString());
+          setCloudLoadedForUid(uid);
         } else {
           const localSnapshot = latestStateRef.current;
           await saveCloudPlannerState(uid, localSnapshot);
@@ -217,6 +225,7 @@ export default function App() {
           cloudReadyUidRef.current = uid;
           setCloudStatus('synced');
           setCloudLastSynced(new Date().toISOString());
+          setCloudLoadedForUid(uid);
         }
       } catch (err) {
         if (cancelled) return;
@@ -227,6 +236,7 @@ export default function App() {
             'Could not reach cloud backup. Your changes are still saved in this browser.'
           )
         );
+        setCloudLoadedForUid(uid);
       }
     })();
 
@@ -349,23 +359,43 @@ export default function App() {
       const token = tokenOverride ?? googleToken;
       if (!token) return;
       setIsWorkspaceSyncing(true);
+      setWorkspaceSyncError(null);
       try {
         const { timeMinIso, timeMaxIso } = getFourWeekWindow();
-        const [gEvents, gTasks] = await Promise.all([
-          fetchUpcomingCalendarEvents(token, 50, timeMinIso, timeMaxIso),
+        const [evRes, taskRes] = await Promise.allSettled([
+          fetchUpcomingCalendarEvents(token, 100, timeMinIso, timeMaxIso),
           fetchGoogleTasks(token, 50),
         ]);
+
+        if (evRes.status === 'rejected' && evRes.reason instanceof WorkspaceAuthError) {
+          handleGoogleTokenExpired();
+          return;
+        }
+        if (taskRes.status === 'rejected' && taskRes.reason instanceof WorkspaceAuthError) {
+          handleGoogleTokenExpired();
+          return;
+        }
+
         const todayIso = isoDate();
         setState((prev) => ({
           ...prev,
-          ev: mergeGoogleEvents(prev.ev, gEvents),
-          tp: mergeGoogleTasks(prev.tp, gTasks, todayIso),
+          ev: evRes.status === 'fulfilled' ? mergeGoogleEvents(prev.ev, evRes.value) : prev.ev,
+          tp: taskRes.status === 'fulfilled' ? mergeGoogleTasks(prev.tp, taskRes.value, todayIso) : prev.tp,
         }));
-        lastWorkspaceSyncTokenRef.current = token;
-      } catch (err) {
-        if (err instanceof WorkspaceAuthError) {
-          handleGoogleTokenExpired();
+
+        const errs: string[] = [];
+        if (evRes.status === 'rejected') {
+          errs.push(`Calendar: ${evRes.reason instanceof Error ? evRes.reason.message : 'failed to sync'}`);
         }
+        if (taskRes.status === 'rejected') {
+          errs.push(`Tasks: ${taskRes.reason instanceof Error ? taskRes.reason.message : 'failed to sync'}`);
+        }
+        if (errs.length > 0) {
+          setWorkspaceSyncError(errs.join(' · '));
+        } else {
+          setWorkspaceLastSynced(new Date().toISOString());
+        }
+        lastWorkspaceSyncTokenRef.current = token;
       } finally {
         setIsWorkspaceSyncing(false);
       }
@@ -373,16 +403,18 @@ export default function App() {
     [googleToken, handleGoogleTokenExpired]
   );
 
-  // Automatically sync 4-week Google Calendar & Google Tasks once per fresh access token
+  // Automatically sync 4-week Google Calendar & ALL Google Task lists once per fresh token AFTER cloud state finishes loading
   useEffect(() => {
     if (!googleToken) {
       lastWorkspaceSyncTokenRef.current = null;
       return;
     }
+    const uid = googleUser?.uid;
+    if (uid && cloudLoadedForUid !== uid) return;
     if (lastWorkspaceSyncTokenRef.current === googleToken) return;
     lastWorkspaceSyncTokenRef.current = googleToken;
     void syncGoogleWorkspaceNow(googleToken);
-  }, [googleToken, syncGoogleWorkspaceNow]);
+  }, [googleToken, googleUser?.uid, cloudLoadedForUid, syncGoogleWorkspaceNow]);
 
   const handleToggleTask = useCallback(
     (idx: number) => {
@@ -394,11 +426,46 @@ export default function App() {
         tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: nextDone } : item)),
       }));
       if (googleToken && target.googleTaskId) {
-        void toggleGoogleTaskStatus(googleToken, target.googleTaskId, Boolean(nextDone)).catch(
-          (err) => {
-            if (err instanceof WorkspaceAuthError) handleGoogleTokenExpired();
+        void toggleGoogleTaskStatus(
+          googleToken,
+          target.googleTaskId,
+          Boolean(nextDone),
+          target.googleTaskListId || '@default'
+        ).catch((err) => {
+          if (err instanceof WorkspaceAuthError) {
+            handleGoogleTokenExpired();
+          } else {
+            setWorkspaceSyncError(
+              err instanceof Error ? `Tasks: ${err.message}` : 'Could not update task on Google.'
+            );
           }
-        );
+        });
+      }
+    },
+    [googleToken, handleGoogleTokenExpired]
+  );
+
+  const handleDeleteTask = useCallback(
+    (idx: number) => {
+      const target = latestStateRef.current.tp[idx];
+      setState((prev) => ({
+        ...prev,
+        tp: prev.tp.filter((_, k) => k !== idx),
+      }));
+      if (googleToken && target?.googleTaskId) {
+        void deleteGoogleTask(
+          googleToken,
+          target.googleTaskId,
+          target.googleTaskListId || '@default'
+        ).catch((err) => {
+          if (err instanceof WorkspaceAuthError) {
+            handleGoogleTokenExpired();
+          } else {
+            setWorkspaceSyncError(
+              err instanceof Error ? `Tasks: ${err.message}` : 'Could not delete task from Google.'
+            );
+          }
+        });
       }
     },
     [googleToken, handleGoogleTokenExpired]
@@ -416,6 +483,8 @@ export default function App() {
         const dueDate =
           task.due === 'Today'
             ? isoDate()
+            : task.due === 'This week'
+            ? endOfCurrentWeekIso()
             : /^\d{4}-\d{2}-\d{2}$/.test(task.due)
             ? task.due
             : undefined;
@@ -425,13 +494,61 @@ export default function App() {
               ...prev,
               tp: prev.tp.map((item) =>
                 !item.googleTaskId && item.n === cleanName && item.due === task.due
-                  ? { ...item, googleTaskId: created.id }
+                  ? { ...item, googleTaskId: created.id, googleTaskListId: created.listId || '@default' }
                   : item
               ),
             }));
           })
           .catch((err) => {
-            if (err instanceof WorkspaceAuthError) handleGoogleTokenExpired();
+            if (err instanceof WorkspaceAuthError) {
+              handleGoogleTokenExpired();
+            } else {
+              setWorkspaceSyncError(
+                err instanceof Error ? `Tasks: ${err.message}` : 'Could not add task to Google Tasks.'
+              );
+            }
+          });
+      }
+    },
+    [googleToken, handleGoogleTokenExpired]
+  );
+
+  const handleAddEvent = useCallback(
+    (event: { n: string; date: string; start?: string; end?: string; type: EventType; rep?: boolean }) => {
+      const cleanName = event.n.trim();
+      if (!cleanName || !event.date) return;
+      setState((prev) => ({
+        ...prev,
+        ev: [
+          ...prev.ev,
+          { n: cleanName, date: event.date, start: event.start, end: event.end, type: event.type, rep: event.rep, done: [] },
+        ],
+      }));
+      if (googleToken) {
+        void createCalendarEvent(googleToken, {
+          summary: cleanName,
+          date: event.date,
+          start: event.start,
+          end: event.end,
+        })
+          .then((created) => {
+            setState((prev) => ({
+              ...prev,
+              ev: prev.ev.map((item) =>
+                !item.googleEventId && item.n === cleanName && item.date === event.date
+                  ? { ...item, googleEventId: created.id }
+                  : item
+              ),
+            }));
+          })
+          .catch((err) => {
+            if (err instanceof WorkspaceAuthError) {
+              handleGoogleTokenExpired();
+            } else {
+              setWorkspaceSyncError(
+                err instanceof Error ? `Calendar: ${err.message}` : 'Could not add event to Google Calendar.'
+              );
+            }
           });
       }
     },
@@ -554,9 +671,12 @@ export default function App() {
               onGoogleSignOut={() => void handleGoogleSignOut()}
               onGoogleTokenExpired={handleGoogleTokenExpired}
               isWorkspaceSyncing={isWorkspaceSyncing}
+              workspaceSyncError={workspaceSyncError}
+              workspaceLastSynced={workspaceLastSynced}
               onSyncWorkspace={() => void syncGoogleWorkspaceNow()}
               onToggleTask={handleToggleTask}
               onAddTask={handleAddTask}
+              onDeleteTask={handleDeleteTask}
             />
           )}
 
@@ -569,6 +689,7 @@ export default function App() {
               onSyncWorkspace={() => void syncGoogleWorkspaceNow()}
               onToggleTask={handleToggleTask}
               onAddTask={handleAddTask}
+              onDeleteTask={handleDeleteTask}
             />
           )}
 
@@ -578,7 +699,17 @@ export default function App() {
               onUpdateState={updateState}
               hasGoogleSync={Boolean(googleToken)}
               isWorkspaceSyncing={isWorkspaceSyncing}
+              workspaceSyncError={workspaceSyncError}
+              workspaceLastSynced={workspaceLastSynced}
               onSyncWorkspace={() => void syncGoogleWorkspaceNow()}
+              onAddEvent={handleAddEvent}
+              googleUser={googleUser}
+              googleToken={googleToken}
+              isGoogleSigningIn={isGoogleSigningIn}
+              googleAuthNotice={googleAuthNotice}
+              onGoogleSignIn={() => void handleGoogleSignIn()}
+              onGoogleSignOut={() => void handleGoogleSignOut()}
+              onGoogleTokenExpired={handleGoogleTokenExpired}
             />
           )}
 

@@ -20,6 +20,7 @@ import { User } from 'firebase/auth';
 import { HeroBanner } from '../shared/HeroBanner';
 import { ProgressRing } from '../shared/ProgressRing';
 import { GoogleSyncPanel } from '../shared/GoogleSyncPanel';
+import { CalendarEmailPanel } from '../shared/CalendarEmailPanel';
 import { QuickLinkIcon, deriveLinkLabel } from '../shared/QuickLinkIcon';
 import {
   CalendarIconImg,
@@ -45,9 +46,12 @@ interface HomeViewProps {
   onGoogleSignOut: () => void;
   onGoogleTokenExpired: () => void;
   isWorkspaceSyncing?: boolean;
+  workspaceSyncError?: string | null;
+  workspaceLastSynced?: string | null;
   onSyncWorkspace?: () => void;
   onToggleTask?: (idx: number) => void;
   onAddTask?: (task: { n: string; g: string; p: Priority; due: string }) => void;
+  onDeleteTask?: (idx: number) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -65,9 +69,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onGoogleSignOut,
   onGoogleTokenExpired,
   isWorkspaceSyncing = false,
+  workspaceSyncError = null,
+  workspaceLastSynced = null,
   onSyncWorkspace,
   onToggleTask,
   onAddTask,
+  onDeleteTask,
 }) => {
   const [taskTab, setTaskTab] = useState<0 | 1>(0);
   const [newTask, setNewTask] = useState('');
@@ -109,7 +116,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   });
   const dow = (now.getDay() + 6) % 7;
 
-  const dueToday = state.tp.filter((t) => t.due === 'Today');
+  const isDueToday = (due?: string) => due === 'Today' || due === today;
+  const dueToday = state.tp.filter((t) => isDueToday(t.due));
   const todayDone = dueToday.filter((t) => t.d).length;
   const allDone = state.tp.filter((t) => t.d).length;
   const habitsDone = state.hb.filter((h) => h.w[dow]).length;
@@ -118,7 +126,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const inReview = allIssues.filter((i) => i.status === 'In Review').length;
   const merged = allIssues.filter((i) => i.status === 'Merged').length;
 
-  const isDueToday = (due?: string) => due === 'Today' || due === today;
   const visibleTasks = state.tp
     .map((t, idx) => ({ t, idx }))
     .filter(({ t }) => (taskTab === 1 ? true : isDueToday(t.due)));
@@ -445,9 +452,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
         authNotice={googleAuthNotice}
         onSignIn={onGoogleSignIn}
         onSignOut={onGoogleSignOut}
-        onTokenExpired={onGoogleTokenExpired}
+        isSyncing={isWorkspaceSyncing}
+        syncError={workspaceSyncError}
+        lastSynced={workspaceLastSynced}
+        onSyncNow={onSyncWorkspace}
         state={state}
-        onUpdateState={onUpdateState}
       />
 
       {/* Row 1: To-Do | Calendar | Quick Links */}
@@ -527,14 +536,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     {t.n}
                   </span>
                   <span className="text-[11px] text-[#56656c] shrink-0">{t.g}</span>
+                  {taskTab === 1 && t.due && (
+                    <span className="text-[10px] text-[#6d7b81] tabular-nums shrink-0">
+                      {isDueToday(t.due) ? 'Today' : t.due}
+                    </span>
+                  )}
                   <button
                     type="button"
-                    onClick={() =>
-                      onUpdateState((prev) => ({
-                        ...prev,
-                        tp: prev.tp.filter((_, k) => k !== idx),
-                      }))
-                    }
+                    onClick={() => {
+                      if (onDeleteTask) {
+                        onDeleteTask(idx);
+                      } else {
+                        onUpdateState((prev) => ({
+                          ...prev,
+                          tp: prev.tp.filter((_, k) => k !== idx),
+                        }));
+                      }
+                    }}
                     aria-label="Delete task"
                     className="opacity-0 group-hover:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
                   >
@@ -713,6 +731,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
         </section>
       </div>
+
+      {/* Gmail & Email Updates */}
+      <CalendarEmailPanel
+        ownerEmail={state.ownerEmail}
+        user={googleUser}
+        accessToken={googleToken}
+        isSigningIn={isGoogleSigningIn}
+        authNotice={googleAuthNotice}
+        onSignIn={onGoogleSignIn}
+        onSignOut={onGoogleSignOut}
+        onTokenExpired={onGoogleTokenExpired}
+        hideSignedOutPrompt
+        hideSignOutButton
+      />
 
       {/* Row 2: Habits & Water | Contributions | Daily Journal | GSoC Folders quick launcher */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
