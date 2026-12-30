@@ -44,7 +44,7 @@ export const OrgFolderCard: React.FC<OrgFolderCardProps> = ({ org, onOpen }) => 
     <button
       type="button"
       onClick={() => onOpen(org.id)}
-      className="folder-card group relative w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c93b78] focus-visible:ring-offset-2 rounded-[26px] cursor-pointer pt-2 pb-1"
+      className="folder-card group relative w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4b6b59] focus-visible:ring-offset-2 rounded-[26px] cursor-pointer pt-2 pb-1"
       aria-label={`Open ${org.name} folder`}
     >
       {/* Hidden responsive clipPath definition for the sloped frosted-glass front pocket */}

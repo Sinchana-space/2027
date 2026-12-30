@@ -155,7 +155,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const finalName = linkName.trim() || deriveLinkLabel(cleanUrl) || cleanUrl.replace(/^https?:\/\//i, '');
     onUpdateState((prev) => ({
       ...prev,
-      links: [...prev.links, { name: finalName, url: cleanUrl, color: '#c93b78' }],
+      links: [...prev.links, { name: finalName, url: cleanUrl, color: '#4b6b59' }],
     }));
     setLinkName('');
     setLinkUrl('');
@@ -168,7 +168,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <HeroBanner>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-rose-200/95">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#e3ecee]/95">
               <span>{fullDateLabel}</span>
               <span className="opacity-50">·</span>
               <span className="font-semibold text-white">GSoC 2027</span>
@@ -177,7 +177,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 href={`https://mail.google.com/mail/?authuser=${encodeURIComponent(state.ownerEmail)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-rose-100 hover:text-white underline-offset-2 hover:underline"
+                className="inline-flex items-center gap-1 text-[#f2eee7] hover:text-white underline-offset-2 hover:underline"
               >
                 <Mail className="w-3 h-3" />
                 {state.ownerEmail}
@@ -186,7 +186,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-2">
               Hey {state.ownerName}, happy {now.toLocaleDateString('en-US', { weekday: 'long' })}
             </h1>
-            <p className="text-sm text-rose-50/85 mt-1">
+            <p className="text-sm text-[#f2eee7]/90 mt-1">
               2027 personal dashboard · Frosted GSoC folders, mailing lists &amp; workout split
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -223,7 +223,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   setSavedText('Saved');
                   setTimeout(() => setSavedText('Save'), 1400);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-pink-400/30 bg-rose-500/20 hover:bg-rose-500/30 px-3 py-2 text-xs font-medium text-rose-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#c5d7dc]/40 bg-[#7fa1ab]/25 hover:bg-[#7fa1ab]/35 px-3 py-2 text-xs font-medium text-[#f2eee7] cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {savedText}
@@ -231,7 +231,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenBackup}
-                className="rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 px-3 py-2 text-xs font-medium text-rose-100 cursor-pointer"
+                className="rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 px-3 py-2 text-xs font-medium text-[#f2eee7] cursor-pointer"
               >
                 Backup / Restore
               </button>
@@ -250,7 +250,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 title="Today’s Tasks"
                 percent={dueToday.length ? (todayDone / dueToday.length) * 100 : 0}
                 subtitle={`${todayDone}/${dueToday.length} done`}
-                accentColor="#f472b6"
+                accentColor="#7f9e95"
               />
               <ProgressRing
                 title="All Tasks"
@@ -270,16 +270,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </HeroBanner>
 
       {/* Daily Random Quote Bar */}
-      <section className="rounded-2xl border border-[#ecdde5] bg-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#fce9f1] text-[#c93b78]">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e5ede8] text-[#4b6b59]">
             <Quote className="w-4 h-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-[#23151c] leading-snug">
+            <p className="text-sm font-medium text-[#243238] leading-snug">
               “{quoteState.quote.text}”
             </p>
-            <p className="text-[11px] text-[#705662] mt-0.5">
+            <p className="text-[11px] text-[#56656c] mt-0.5">
               — {quoteState.quote.author} · Daily note for {now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
             </p>
           </div>
@@ -287,7 +287,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <button
           type="button"
           onClick={() => setQuoteState((prev) => pickRandomQuote(prev.index))}
-          className="inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 rounded-lg border border-[#e6d2dc] bg-[#fdf9fb] hover:bg-[#fce9f1] hover:border-[#e5b5cb] px-3 py-1.5 text-xs font-semibold text-[#a3265d] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 rounded-lg border border-[#d7d1c7] bg-[#f9f7f3] hover:bg-[#e5ede8] hover:border-[#bccdc8] px-3 py-1.5 text-xs font-semibold text-[#3b5547] transition-colors cursor-pointer"
         >
           <RefreshCw className="w-3 h-3" />
           New quote
@@ -295,14 +295,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* GSoC 2027 Countdown & Milestones */}
-      <section className="rounded-2xl border border-[#ecdde5] bg-white p-5">
+      <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="flex flex-col items-center justify-center rounded-xl bg-[#fce9f1] px-4 py-2.5 shrink-0 min-w-[82px]">
-              <span className="text-2xl font-bold leading-none text-[#a3265d] tabular-nums">
+            <div className="flex flex-col items-center justify-center rounded-xl bg-[#e5ede8] px-4 py-2.5 shrink-0 min-w-[82px]">
+              <span className="text-2xl font-bold leading-none text-[#3b5547] tabular-nums">
                 {daysToTarget >= 0 ? daysToTarget : 0}
               </span>
-              <span className="text-[11px] font-medium text-[#705662] mt-1 whitespace-nowrap">
+              <span className="text-[11px] font-medium text-[#56656c] mt-1 whitespace-nowrap">
                 {daysToTarget === 1 ? 'day left' : daysToTarget >= 0 ? 'days left' : 'reached'}
               </span>
             </div>
@@ -315,7 +315,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       onUpdateState((prev) => ({ ...prev, gsocTargetLabel: e.target.value }))
                     }
                     placeholder="Milestone title"
-                    className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                    className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
                   />
                   <input
                     type="date"
@@ -323,12 +323,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     onChange={(e) =>
                       onUpdateState((prev) => ({ ...prev, gsocTargetDate: e.target.value }))
                     }
-                    className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1 text-xs focus:border-[#c93b78] focus:outline-none"
+                    className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1 text-xs focus:border-[#4b6b59] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setEditingCountdown(false)}
-                    className="rounded-lg bg-[#c93b78] px-2.5 py-1 text-xs font-semibold text-white cursor-pointer"
+                    className="rounded-lg bg-[#4b6b59] px-2.5 py-1 text-xs font-semibold text-white cursor-pointer"
                   >
                     Done
                   </button>
@@ -336,16 +336,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
               ) : (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm font-bold text-[#23151c]">{targetLabel}</h2>
+                    <h2 className="text-sm font-bold text-[#243238]">{targetLabel}</h2>
                     <button
                       type="button"
                       onClick={() => setEditingCountdown(true)}
-                      className="text-[11px] font-medium text-[#c93b78] hover:underline cursor-pointer"
+                      className="text-[11px] font-medium text-[#4b6b59] hover:underline cursor-pointer"
                     >
                       Edit date
                     </button>
                   </div>
-                  <p className="text-xs text-[#705662] mt-0.5 tabular-nums">
+                  <p className="text-xs text-[#56656c] mt-0.5 tabular-nums">
                     Target date: {targetDateStr} ·{' '}
                     {state.ms.filter((m) => m.done >= m.total).length}/{state.ms.length} milestones complete
                   </p>
@@ -359,11 +359,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               value={msName}
               onChange={(e) => setMsName(e.target.value)}
               placeholder="+ Add 2027 milestone..."
-              className="flex-1 lg:w-52 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="flex-1 lg:w-52 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+              className="rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
             >
               Add
             </button>
@@ -371,13 +371,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         {state.ms.length > 0 && (
-          <div className="mt-4 pt-3 border-t border-[#f5edf1] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <div className="mt-4 pt-3 border-t border-[#efece5] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {state.ms.map((m, idx) => {
               const complete = m.done >= m.total;
               return (
                 <div
                   key={`${m.name}-${idx}`}
-                  className="group flex items-center gap-2.5 rounded-xl bg-[#fdf9fb] border border-[#f2e2ea] px-3 py-2 text-xs"
+                  className="group flex items-center gap-2.5 rounded-xl bg-[#f9f7f3] border border-[#e3dfd6] px-3 py-2 text-xs"
                 >
                   <button
                     type="button"
@@ -391,15 +391,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     }
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border cursor-pointer ${
                       complete
-                        ? 'bg-[#c93b78] border-[#c93b78] text-white'
-                        : 'border-[#dac1cd] bg-white'
+                        ? 'bg-[#4b6b59] border-[#4b6b59] text-white'
+                        : 'border-[#c7c1b6] bg-white'
                     }`}
                   >
                     {complete ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
                   </button>
                   <span
                     className={`flex-1 truncate ${
-                      complete ? 'line-through text-[#8c737f]' : 'text-[#23151c] font-medium'
+                      complete ? 'line-through text-[#6d7b81]' : 'text-[#243238] font-medium'
                     }`}
                   >
                     {m.name}
@@ -413,7 +413,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       }))
                     }
                     aria-label={`Remove ${m.name}`}
-                    className="opacity-0 group-hover:opacity-100 text-[#9a828d] hover:text-rose-600 cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -439,21 +439,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Row 1: To-Do | Calendar | Quick Links */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <section className="lg:col-span-5 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="lg:col-span-5 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[#23151c]">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <TasksIconImg className="w-5 h-5" />
               To-Do: Today & This Week
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('tasks')}
-              className="text-xs font-medium text-[#c93b78] hover:underline cursor-pointer"
+              className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
             >
               Open board
             </button>
           </div>
-          <div className="flex border-b border-[#f2e5eb] mb-2">
+          <div className="flex border-b border-[#e6e1d8] mb-2">
             {(['Today', 'This Week'] as const).map((label, i) => (
               <button
                 key={label}
@@ -461,8 +461,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onClick={() => setTaskTab(i as 0 | 1)}
                 className={`flex-1 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   taskTab === i
-                    ? 'border-[#c93b78] text-[#23151c]'
-                    : 'border-transparent text-[#705662] hover:text-[#23151c]'
+                    ? 'border-[#4b6b59] text-[#243238]'
+                    : 'border-transparent text-[#56656c] hover:text-[#243238]'
                 }`}
               >
                 {label}
@@ -470,9 +470,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             ))}
           </div>
 
-          <div className="divide-y divide-[#f8f1f4] flex-1 max-h-60 overflow-y-auto">
+          <div className="divide-y divide-[#ece9e2] flex-1 max-h-60 overflow-y-auto">
             {visibleTasks.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#705662]">
+              <p className="py-6 text-center text-xs text-[#56656c]">
                 No tasks here yet. Add one below.
               </p>
             ) : (
@@ -487,15 +487,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       }))
                     }
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border cursor-pointer ${
-                      t.d ? 'bg-[#c93b78] border-[#c93b78] text-white' : 'border-[#dac1cd] bg-white'
+                      t.d ? 'bg-[#4b6b59] border-[#4b6b59] text-white' : 'border-[#c7c1b6] bg-white'
                     }`}
                   >
                     {t.d ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
                   </button>
-                  <span className={`flex-1 min-w-0 truncate ${t.d ? 'line-through text-[#7e8e87]' : 'text-[#23151c]'}`}>
+                  <span className={`flex-1 min-w-0 truncate ${t.d ? 'line-through text-[#7e8e87]' : 'text-[#243238]'}`}>
                     {t.n}
                   </span>
-                  <span className="text-[11px] text-[#705662] shrink-0">{t.g}</span>
+                  <span className="text-[11px] text-[#56656c] shrink-0">{t.g}</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -505,7 +505,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       }))
                     }
                     aria-label="Delete task"
-                    className="opacity-0 group-hover:opacity-100 text-[#9a828d] hover:text-rose-600 cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -520,27 +520,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
               value={newTask}
               onChange={(e) => setNewTask(e.target.value)}
               placeholder="+ Add a task..."
-              className="flex-1 min-w-0 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="flex-1 min-w-0 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              className="rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
             >
               Add
             </button>
           </form>
         </section>
 
-        <section className="lg:col-span-4 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="lg:col-span-4 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[#23151c]">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <CalendarIconImg className="w-5 h-5" />
               4-Week Calendar
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('calendar')}
-              className="text-xs font-medium text-[#c93b78] hover:underline cursor-pointer"
+              className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
             >
               Full view
             </button>
@@ -550,14 +550,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div key={d} className="py-1">{d}</div>
             ))}
           </div>
-          <div className="grid grid-cols-7 border-t border-l border-[#f5edf1] flex-1">
+          <div className="grid grid-cols-7 border-t border-l border-[#efece5] flex-1">
             {calDays.map((c) => {
               const isToday = c.key === today;
               return (
                 <div
                   key={c.key}
-                  className={`min-h-[42px] border-r border-b border-[#f5edf1] p-1 text-[10px] tabular-nums ${
-                    isToday ? 'bg-[#fce9f1] font-bold text-[#a3265d]' : 'text-[#5c3c4b]'
+                  className={`min-h-[42px] border-r border-b border-[#efece5] p-1 text-[10px] tabular-nums ${
+                    isToday ? 'bg-[#e5ede8] font-bold text-[#3b5547]' : 'text-[#45575f]'
                   }`}
                 >
                   <div>{c.dateNum}</div>
@@ -573,23 +573,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
               );
             })}
           </div>
-          <p className="mt-3 text-xs text-[#5c3c4b]">
+          <p className="mt-3 text-xs text-[#45575f]">
             {nextEvent
               ? `Next: ${nextEvent.n} (${daysUntilNext} ${daysUntilNext === 1 ? 'day' : 'days'} left)`
               : 'No upcoming events scheduled.'}
           </p>
         </section>
 
-        <section className="lg:col-span-3 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-[#23151c] mb-3">
-            <Link2 className="w-4 h-4 text-[#c93b78]" />
+        <section className="lg:col-span-3 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238] mb-3">
+            <Link2 className="w-4 h-4 text-[#4b6b59]" />
             Quick Links Hub
           </h2>
           <div className="grid grid-cols-2 gap-2 flex-1 content-start">
             {state.links.map((l, idx) => (
               <div
                 key={`${l.name}-${idx}`}
-                className="group relative flex flex-col justify-between rounded-xl border border-[#ecdde5] bg-[#fdf9fb] p-2.5 h-[72px] hover:border-[#c93b78]/40 transition-colors"
+                className="group relative flex flex-col justify-between rounded-xl border border-[#dfd9cf] bg-[#f9f7f3] p-2.5 h-[72px] hover:border-[#4b6b59]/40 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <QuickLinkIcon name={l.name} url={l.url} color={l.color} />
@@ -602,7 +602,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       }))
                     }
                     aria-label={`Remove ${l.name}`}
-                    className="opacity-0 group-hover:opacity-100 text-[#9a828d] hover:text-rose-600 cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -611,7 +611,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   href={safeUrl(l.url)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] font-semibold text-[#23151c] truncate inline-flex items-center gap-1 hover:text-[#c93b78]"
+                  className="text-[11px] font-semibold text-[#243238] truncate inline-flex items-center gap-1 hover:text-[#4b6b59]"
                 >
                   <span className="truncate">{l.name}</span>
                   <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-60" />
@@ -621,13 +621,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <button
               type="button"
               onClick={() => setShowLinkForm((s) => !s)}
-              className="flex items-center justify-center rounded-xl border border-dashed border-[#d9c2cd] bg-white hover:border-[#c93b78] hover:text-[#c93b78] h-[72px] text-xs font-semibold text-[#705662] cursor-pointer"
+              className="flex items-center justify-center rounded-xl border border-dashed border-[#d9c2cd] bg-white hover:border-[#4b6b59] hover:text-[#4b6b59] h-[72px] text-xs font-semibold text-[#56656c] cursor-pointer"
             >
               + Add Link
             </button>
           </div>
           {showLinkForm && (
-            <form onSubmit={handleAddLink} className="mt-3 space-y-2 border-t border-[#f5edf1] pt-3">
+            <form onSubmit={handleAddLink} className="mt-3 space-y-2 border-t border-[#efece5] pt-3">
               <div className="flex items-center gap-2">
                 <QuickLinkIcon name={linkName || deriveLinkLabel(linkUrl)} url={linkUrl} sizeClass="w-8 h-8" />
                 <input
@@ -637,18 +637,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://... or site.com"
-                  className="flex-1 min-w-0 rounded-lg border border-[#e6d2dc] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+                  className="flex-1 min-w-0 rounded-lg border border-[#d7d1c7] px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <input
                 value={linkName}
                 onChange={(e) => setLinkName(e.target.value)}
                 placeholder="Link name (optional)"
-                className="w-full rounded-lg border border-[#e6d2dc] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+                className="w-full rounded-lg border border-[#d7d1c7] px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
               />
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[#c93b78] py-1.5 text-xs font-semibold text-white cursor-pointer"
+                className="w-full rounded-lg bg-[#4b6b59] py-1.5 text-xs font-semibold text-white cursor-pointer"
               >
                 Save link
               </button>
@@ -659,13 +659,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Row 2: Habits & Water | Contributions | Daily Journal | GSoC Folders quick launcher */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
-        <section className="rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-bold text-[#23151c]">Habits & Water</h2>
+            <h2 className="text-sm font-bold text-[#243238]">Habits & Water</h2>
             <button
               type="button"
               onClick={() => onNavigate('habits')}
-              className="text-xs font-medium text-[#c93b78] hover:underline cursor-pointer"
+              className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
             >
               Grid
             </button>
@@ -673,7 +673,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="space-y-1.5 flex-1">
             {state.hb.slice(0, 5).map((h, i) => (
               <label key={h.n} className="flex items-center justify-between text-xs py-1 cursor-pointer">
-                <span className={h.w[dow] ? 'text-[#705662]' : 'text-[#23151c]'}>{h.n}</span>
+                <span className={h.w[dow] ? 'text-[#56656c]' : 'text-[#243238]'}>{h.n}</span>
                 <input
                   type="checkbox"
                   checked={!!h.w[dow]}
@@ -687,15 +687,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       ),
                     }))
                   }
-                  className="accent-[#c93b78] h-4 w-4 cursor-pointer"
+                  className="accent-[#4b6b59] h-4 w-4 cursor-pointer"
                 />
               </label>
             ))}
           </div>
-          <div className="mt-4 border-t border-[#f5edf1] pt-3">
+          <div className="mt-4 border-t border-[#efece5] pt-3">
             <div className="flex items-center justify-between text-xs mb-2">
-              <span className="font-semibold text-[#23151c]">Water (250 mL)</span>
-              <span className="tabular-nums text-[#705662]">{state.water * 250} / 2,000 mL</span>
+              <span className="font-semibold text-[#243238]">Water (250 mL)</span>
+              <span className="tabular-nums text-[#56656c]">{state.water * 250} / 2,000 mL</span>
             </div>
             <div className="flex gap-1.5 mb-2.5">
               {Array.from({ length: 8 }, (_, i) => (
@@ -707,7 +707,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   }
                   aria-label={`Set water to ${i + 1} glasses`}
                   className={`h-6 flex-1 rounded cursor-pointer transition-colors ${
-                    i < state.water ? 'bg-sky-500' : 'bg-[#f0e1e8] hover:bg-sky-200'
+                    i < state.water ? 'bg-sky-500' : 'bg-[#e2ddd4] hover:bg-sky-200'
                   }`}
                 />
               ))}
@@ -716,7 +716,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => onUpdateState((prev) => ({ ...prev, water: Math.max(0, prev.water - 1) }))}
-                className="flex-1 rounded-lg border border-[#e6d2dc] py-1 text-xs font-semibold text-[#5c3c4b] hover:bg-[#faf1f5] cursor-pointer"
+                className="flex-1 rounded-lg border border-[#d7d1c7] py-1 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
               >
                 − 250 mL
               </button>
@@ -731,48 +731,48 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </section>
 
-        <section className="rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col justify-between">
+        <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-bold text-[#23151c]">Contribution Progress</h2>
+              <h2 className="text-sm font-bold text-[#243238]">Contribution Progress</h2>
               <button
                 type="button"
                 onClick={() => onNavigate('build')}
-                className="text-xs font-medium text-[#c93b78] hover:underline cursor-pointer"
+                className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
               >
                 Build log
               </button>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center py-2">
               <div>
-                <div className="text-2xl font-bold text-[#23151c] tabular-nums">{allIssues.length}</div>
-                <div className="text-[11px] text-[#705662]">Logged</div>
+                <div className="text-2xl font-bold text-[#243238] tabular-nums">{allIssues.length}</div>
+                <div className="text-[11px] text-[#56656c]">Logged</div>
               </div>
               <div>
                 <div className="text-2xl font-bold text-amber-700 tabular-nums">{inReview}</div>
-                <div className="text-[11px] text-[#705662]">In Review</div>
+                <div className="text-[11px] text-[#56656c]">In Review</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-[#c93b78] tabular-nums">{merged}</div>
-                <div className="text-[11px] text-[#705662]">Merged</div>
+                <div className="text-2xl font-bold text-[#4b6b59] tabular-nums">{merged}</div>
+                <div className="text-[11px] text-[#56656c]">Merged</div>
               </div>
             </div>
           </div>
-          <p className="text-xs text-[#705662] leading-relaxed mt-3">
+          <p className="text-xs text-[#56656c] leading-relaxed mt-3">
             Open any GSoC organisation folder to log issues, PRs, or update review statuses.
           </p>
         </section>
 
-        <section className="rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[#23151c]">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <JournalIconImg className="w-5 h-5" />
               Daily Journal Log
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('journal')}
-              className="text-xs font-medium text-[#c93b78] hover:underline cursor-pointer"
+              className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
             >
               Full diary
             </button>
@@ -783,10 +783,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onUpdateState((prev) => ({ ...prev, note: e.target.value, saved: 0 }))
             }
             placeholder="Today's focus & reflection..."
-            className="flex-1 min-h-[96px] w-full resize-none rounded-xl border border-[#ecdde5] bg-[#fdf9fb] p-3 text-xs leading-relaxed text-[#23151c] focus:border-[#c93b78] focus:bg-white focus:outline-none"
+            className="flex-1 min-h-[96px] w-full resize-none rounded-xl border border-[#dfd9cf] bg-[#f9f7f3] p-3 text-xs leading-relaxed text-[#243238] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
           />
           <div className="mt-2.5 flex items-center justify-between">
-            <span className="text-[11px] text-[#705662]">#gsoc2027 · #daily</span>
+            <span className="text-[11px] text-[#56656c]">#gsoc2027 · #daily</span>
             <button
               type="button"
               onClick={() => {
@@ -813,7 +813,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 setJournalText('Saved');
                 setTimeout(() => setJournalText('Save entry'), 1500);
               }}
-              className="rounded-lg border border-[#e6d2dc] hover:bg-[#c93b78] hover:text-white hover:border-[#c93b78] px-3 py-1.5 text-xs font-semibold text-[#23151c] transition-colors cursor-pointer"
+              className="rounded-lg border border-[#d7d1c7] hover:bg-[#4b6b59] hover:text-white hover:border-[#4b6b59] px-3 py-1.5 text-xs font-semibold text-[#243238] transition-colors cursor-pointer"
             >
               {journalText}
             </button>
@@ -821,16 +821,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </section>
 
         {/* GSoC Folders Mini-Launcher */}
-        <section className="rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[#23151c]">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <FolderIconImg className="w-5 h-5" />
               GSoC Org Folders
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('gsoc')}
-              className="text-xs font-medium text-[#c93b78] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+              className="text-xs font-medium text-[#4b6b59] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
             >
               All folders
               <ArrowRight className="w-3 h-3" />
@@ -838,13 +838,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
           <div className="space-y-2 flex-1">
             {state.orgs.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#dfc4d1] bg-[#fdf9fb] py-7 px-3 text-center gap-2">
-                <p className="text-xs font-medium text-[#5c3c4b]">No folders added yet</p>
-                <p className="text-[11px] text-[#7a616d]">Create your own 2027 GSoC target folders with mailing lists.</p>
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#dfc4d1] bg-[#f9f7f3] py-7 px-3 text-center gap-2">
+                <p className="text-xs font-medium text-[#45575f]">No folders added yet</p>
+                <p className="text-[11px] text-[#5f6f76]">Create your own 2027 GSoC target folders with mailing lists.</p>
                 <button
                   type="button"
                   onClick={() => onNavigate('gsoc')}
-                  className="mt-1 rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                  className="mt-1 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                 >
                   + Add Folder
                 </button>
@@ -857,7 +857,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     key={o.id}
                     type="button"
                     onClick={() => onOpenOrgFolder(o.id)}
-                    className="group flex w-full items-center gap-3 rounded-xl border border-[#f0e1e8] bg-[#fdf9fb] hover:bg-[#fbf1f5] hover:border-[#c93b78]/35 px-3 py-2.5 text-left transition-colors cursor-pointer"
+                    className="group flex w-full items-center gap-3 rounded-xl border border-[#e2ddd4] bg-[#f9f7f3] hover:bg-[#fbf1f5] hover:border-[#4b6b59]/35 px-3 py-2.5 text-left transition-colors cursor-pointer"
                   >
                     <div
                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
@@ -866,13 +866,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <Folder className="w-4 h-4 fill-white/25" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-[#23151c] truncate">{o.name}</div>
-                      <div className="flex items-center gap-1 text-[10px] text-[#705662] font-mono truncate">
+                      <div className="text-xs font-bold text-[#243238] truncate">{o.name}</div>
+                      <div className="flex items-center gap-1 text-[10px] text-[#56656c] font-mono truncate">
                         <Mail className="w-2.5 h-2.5 shrink-0" />
                         <span className="truncate">{o.mailingList}</span>
                       </div>
                     </div>
-                    <span className="text-[11px] font-semibold text-[#c93b78] tabular-nums shrink-0">
+                    <span className="text-[11px] font-semibold text-[#4b6b59] tabular-nums shrink-0">
                       {done}/{o.checklist.length}
                     </span>
                   </button>
@@ -885,16 +885,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Row 3: LeetCode Focus & Job Pipeline quick cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-        <section className="rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col justify-between gap-3">
+        <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[#23151c]">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <LeetCodeIconImg className="w-5 h-5" />
               LeetCode Focus
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('leetcode')}
-              className="text-xs font-medium text-[#c93b78] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+              className="text-xs font-medium text-[#4b6b59] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
             >
               Open tracker
               <ArrowRight className="w-3 h-3" />
@@ -909,29 +909,29 @@ export const HomeView: React.FC<HomeViewProps> = ({
             return (
               <div className="grid grid-cols-3 gap-2 text-center py-1">
                 <div>
-                  <div className="text-xl font-bold text-[#23151c] tabular-nums">
+                  <div className="text-xl font-bold text-[#243238] tabular-nums">
                     {solvedToday}/{state.lcDailyGoal || 2}
                   </div>
-                  <div className="text-[11px] text-[#705662]">Today</div>
+                  <div className="text-[11px] text-[#56656c]">Today</div>
                 </div>
                 <div>
-                  <div className="text-xl font-bold text-[#c93b78] tabular-nums">{totalSolved}</div>
-                  <div className="text-[11px] text-[#705662]">Solved</div>
+                  <div className="text-xl font-bold text-[#4b6b59] tabular-nums">{totalSolved}</div>
+                  <div className="text-[11px] text-[#56656c]">Solved</div>
                 </div>
                 <div>
                   <div className="text-xl font-bold text-amber-700 tabular-nums">{revisitCount}</div>
-                  <div className="text-[11px] text-[#705662]">To revisit</div>
+                  <div className="text-[11px] text-[#56656c]">To revisit</div>
                 </div>
               </div>
             );
           })()}
-          <p className="text-xs text-[#705662]">
+          <p className="text-xs text-[#56656c]">
             Connected to{' '}
             <a
               href={`https://leetcode.com/u/${encodeURIComponent(state.lcUsername || 'sinchanaspace')}/`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-[#a3265d] hover:underline"
+              className="font-medium text-[#3b5547] hover:underline"
             >
               @{state.lcUsername || 'sinchanaspace'}
             </a>{' '}
@@ -939,16 +939,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </p>
         </section>
 
-        <section className="rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col justify-between gap-3">
+        <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[#23151c]">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <JobsIconImg className="w-5 h-5" />
               Job Pipeline
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('jobs')}
-              className="text-xs font-medium text-[#c93b78] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+              className="text-xs font-medium text-[#4b6b59] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
             >
               Open tracker
               <ArrowRight className="w-3 h-3" />
@@ -969,21 +969,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
             return (
               <div className="grid grid-cols-3 gap-2 text-center py-1">
                 <div>
-                  <div className="text-xl font-bold text-[#23151c] tabular-nums">{active}</div>
-                  <div className="text-[11px] text-[#705662]">Active</div>
+                  <div className="text-xl font-bold text-[#243238] tabular-nums">{active}</div>
+                  <div className="text-[11px] text-[#56656c]">Active</div>
                 </div>
                 <div>
-                  <div className="text-xl font-bold text-[#c93b78] tabular-nums">{interviews}</div>
-                  <div className="text-[11px] text-[#705662]">Interviews</div>
+                  <div className="text-xl font-bold text-[#4b6b59] tabular-nums">{interviews}</div>
+                  <div className="text-[11px] text-[#56656c]">Interviews</div>
                 </div>
                 <div>
                   <div className="text-xl font-bold text-amber-700 tabular-nums">{due}</div>
-                  <div className="text-[11px] text-[#705662]">Follow-ups</div>
+                  <div className="text-[11px] text-[#56656c]">Follow-ups</div>
                 </div>
               </div>
             );
           })()}
-          <p className="text-xs text-[#705662]">
+          <p className="text-xs text-[#56656c]">
             Keep your next tiny application step pinned with one-tap Gmail follow-ups.
           </p>
         </section>

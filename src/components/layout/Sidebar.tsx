@@ -69,7 +69,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Desktop slim rail sidebar matching screenshot */}
-      <aside className="hidden md:flex sticky top-4 self-start max-h-[calc(100vh-2rem)] min-h-[calc(100vh-2rem)] w-[92px] shrink-0 flex-col items-center rounded-2xl bg-white border border-[#ecdde5] py-3 px-2 overflow-y-auto">
+      <aside className="hidden md:flex sticky top-4 self-start max-h-[calc(100vh-2rem)] min-h-[calc(100vh-2rem)] w-[92px] shrink-0 flex-col items-center rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] py-3 px-2 overflow-y-auto">
         <nav aria-label="Main navigation" className="flex flex-col items-center gap-1 w-full">
           {NAV_ITEMS.map(({ id, label, sub, icon: Icon }) => {
             const active = activePage === id;
@@ -80,8 +80,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onNavigate(id)}
                 className={`group flex w-full flex-col items-center justify-center rounded-xl py-1.5 px-1 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#fce9f1] text-[#a3265d]'
-                    : 'text-[#6f5360] hover:bg-[#faf1f5] hover:text-[#23151c]'
+                    ? 'bg-[#e5ede8] text-[#3b5547]'
+                    : 'text-[#6f5360] hover:bg-[#eae7e0] hover:text-[#243238]'
                 }`}
               >
                 {id === 'tasks' ? (
@@ -108,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className={`text-[10.5px] leading-tight whitespace-nowrap ${active ? 'font-bold' : 'font-medium'}`}>
                   {label}
                 </span>
-                <span className={`text-[9px] leading-tight whitespace-nowrap ${active ? 'text-[#c93b78]/80' : 'text-[#9a828d]'}`}>
+                <span className={`text-[9px] leading-tight whitespace-nowrap ${active ? 'text-[#4b6b59]/80' : 'text-[#77858b]'}`}>
                   {sub}
                 </span>
               </button>
@@ -117,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
 
         {/* Bottom quick-open org folders list */}
-        <div className="mt-auto w-full border-t border-[#f5edf1] pt-3 flex flex-col items-center gap-1.5">
+        <div className="mt-auto w-full border-t border-[#efece5] pt-3 flex flex-col items-center gap-1.5">
           {orgs.slice(0, 4).map((o) => {
             const isActiveOrg = activePage === 'gsoc' && selectedOrgId === o.id;
             return (
@@ -128,8 +128,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={`Open ${o.name} folder`}
                 className={`flex w-full items-center justify-center gap-1.5 rounded-md px-1.5 py-1 text-[10px] transition-colors cursor-pointer ${
                   isActiveOrg
-                    ? 'bg-[#fce9f1] font-bold text-[#a3265d]'
-                    : 'text-[#705662] hover:bg-[#faf1f5] hover:text-[#23151c]'
+                    ? 'bg-[#e5ede8] font-bold text-[#3b5547]'
+                    : 'text-[#56656c] hover:bg-[#eae7e0] hover:text-[#243238]'
                 }`}
               >
                 <span
@@ -147,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onOpenSettings}
               title={`${ownerName} · ${ownerEmail}`}
-              className="flex flex-col items-center gap-0.5 rounded-xl px-1 py-1 hover:bg-[#faf1f5] transition-colors cursor-pointer w-full"
+              className="flex flex-col items-center gap-0.5 rounded-xl px-1 py-1 hover:bg-[#eae7e0] transition-colors cursor-pointer w-full"
             >
               <img
                 src={avatarUrl}
@@ -155,7 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 referrerPolicy="no-referrer"
                 className="h-8 w-8 rounded-full object-cover border-2 border-[#f4bfd6]"
               />
-              <span className="text-[9px] font-semibold text-[#5c3c4b] truncate max-w-full">
+              <span className="text-[9px] font-semibold text-[#45575f] truncate max-w-full">
                 {ownerName}
               </span>
             </button>
@@ -164,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onOpenSettings}
               aria-label="Account, backup and settings"
               title={`Settings · ${ownerEmail}`}
-              className="rounded-lg p-1.5 text-[#705662] hover:bg-[#faf1f5] hover:text-[#23151c] transition-colors cursor-pointer"
+              className="rounded-lg p-1.5 text-[#56656c] hover:bg-[#eae7e0] hover:text-[#243238] transition-colors cursor-pointer"
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -173,7 +173,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </aside>
 
       {/* Mobile top scrollable navigation bar */}
-      <div className="md:hidden flex items-center gap-1 overflow-x-auto rounded-xl bg-white border border-[#ecdde5] p-1.5 no-print">
+      <div className="md:hidden flex items-center gap-1 overflow-x-auto rounded-xl bg-white border border-[#dfd9cf] p-1.5 no-print">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const active = activePage === id;
           return (
@@ -183,8 +183,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onNavigate(id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#fce9f1] text-[#a3265d] font-semibold'
-                  : 'text-[#705662] hover:bg-[#faf1f5]'
+                  ? 'bg-[#e5ede8] text-[#3b5547] font-semibold'
+                  : 'text-[#56656c] hover:bg-[#eae7e0]'
               }`}
             >
               {id === 'tasks' ? (
@@ -216,7 +216,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={onOpenSettings}
           aria-label="Backup and settings"
-          className="inline-flex items-center justify-center rounded-lg p-2 text-[#705662] hover:bg-[#faf1f5] shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center rounded-lg p-2 text-[#56656c] hover:bg-[#eae7e0] shrink-0 cursor-pointer"
         >
           <Settings className="w-4 h-4" />
         </button>

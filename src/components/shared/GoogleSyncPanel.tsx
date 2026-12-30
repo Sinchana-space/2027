@@ -145,7 +145,7 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
   // Signed-out connect screen (zero mock data)
   if (!user || !accessToken) {
     return (
-      <section className="rounded-2xl border border-[#ecdde5] bg-white p-5">
+      <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
             <div className="flex items-center -space-x-2 shrink-0 pt-0.5">
@@ -154,13 +154,13 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
               <TasksIconImg className="w-7 h-7" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[#23151c]">
+              <h2 className="text-sm font-bold text-[#243238]">
                 Connect Google Calendar, Gmail &amp; Tasks
               </h2>
-              <p className="text-xs text-[#705662] mt-0.5 max-w-xl">
+              <p className="text-xs text-[#56656c] mt-0.5 max-w-xl">
                 {user
-                  ? <>Cloud sync is active for <span className="font-medium text-[#23151c]">{user.email || state.ownerEmail}</span>. Sign in again to refresh live Google Calendar, Gmail &amp; Tasks access.</>
-                  : <>Sign in with <span className="font-medium text-[#23151c]">{state.ownerEmail}</span> to sync live calendar events, mailing-list &amp; job emails, drafts, and tasks. Nothing is modified without your confirmation.</>}
+                  ? <>Cloud sync is active for <span className="font-medium text-[#243238]">{user.email || state.ownerEmail}</span>. Sign in again to refresh live Google Calendar, Gmail &amp; Tasks access.</>
+                  : <>Sign in with <span className="font-medium text-[#243238]">{state.ownerEmail}</span> to sync live calendar events, mailing-list &amp; job emails, drafts, and tasks. Nothing is modified without your confirmation.</>}
               </p>
               {authNotice && (
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -171,7 +171,7 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                         href={window.location.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#c93b78] hover:underline whitespace-nowrap"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#4b6b59] hover:underline whitespace-nowrap"
                       >
                         Open in browser tab
                         <ExternalLink className="w-3 h-3" />
@@ -188,7 +188,7 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
   }
 
   return (
-    <section className="rounded-2xl border border-[#ecdde5] bg-white p-5 space-y-4">
+    <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           {user.photoURL ? (
@@ -196,23 +196,23 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
               src={user.photoURL}
               alt={user.displayName || user.email || 'Google account'}
               referrerPolicy="no-referrer"
-              className="h-9 w-9 rounded-full object-cover border border-[#ecdde5] shrink-0"
+              className="h-9 w-9 rounded-full object-cover border border-[#dfd9cf] shrink-0"
             />
           ) : (
             <MailIconImg className="w-8 h-8" />
           )}
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-[#23151c] truncate">
+            <h2 className="text-sm font-bold text-[#243238] truncate">
               Google Workspace Sync
             </h2>
-            <p className="text-xs text-[#705662] truncate">
+            <p className="text-xs text-[#56656c] truncate">
               Connected as {user.email}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-[#f8f1f4] rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-[#ece9e2] rounded-lg">
             {(
               [
                 { id: 'calendar', label: 'Calendar' },
@@ -229,8 +229,8 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                 }}
                 className={`px-3 py-1 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
                   tab === item.id
-                    ? 'bg-white text-[#a3265d] font-semibold shadow-xs'
-                    : 'text-[#705662] hover:text-[#23151c]'
+                    ? 'bg-white text-[#3b5547] font-semibold shadow-xs'
+                    : 'text-[#56656c] hover:text-[#243238]'
                 }`}
               >
                 {item.label}
@@ -241,7 +241,7 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
             type="button"
             onClick={() => void loadWorkspaceData(tab)}
             disabled={loading}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#e6d2dc] bg-white hover:bg-[#faf1f5] px-2.5 py-1.5 text-xs font-medium text-[#5c3c4b] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] px-2.5 py-1.5 text-xs font-medium text-[#45575f] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -250,7 +250,7 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
             type="button"
             onClick={onSignOut}
             aria-label="Sign out of Google"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#e6d2dc] bg-white hover:bg-rose-50 hover:text-rose-700 px-2.5 py-1.5 text-xs font-medium text-[#5c3c4b] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#d7d1c7] bg-white hover:bg-rose-50 hover:text-rose-700 px-2.5 py-1.5 text-xs font-medium text-[#45575f] cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign out
@@ -262,7 +262,7 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
         <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>
       )}
       {notice && (
-        <p className="rounded-lg bg-[#fce9f1] px-3 py-2 text-xs font-medium text-[#a3265d]">
+        <p className="rounded-lg bg-[#e5ede8] px-3 py-2 text-xs font-medium text-[#3b5547]">
           {notice}
         </p>
       )}
@@ -296,24 +296,24 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
               value={newEvTitle}
               onChange={(e) => setNewEvTitle(e.target.value)}
               placeholder="New Google Calendar event..."
-              className="flex-1 min-w-0 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="flex-1 min-w-0 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <input
               type="date"
               value={newEvDate}
               onChange={(e) => setNewEvDate(e.target.value)}
-              className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+              className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
             />
             <input
               type="time"
               value={newEvStart}
               onChange={(e) => setNewEvStart(e.target.value)}
               aria-label="Start time"
-              className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+              className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Event
@@ -323,15 +323,15 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
           {loading ? (
             <div className="space-y-2 py-2">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-10 rounded-lg bg-[#f8f1f4] animate-pulse" />
+                <div key={i} className="h-10 rounded-lg bg-[#ece9e2] animate-pulse" />
               ))}
             </div>
           ) : events.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#705662]">
+            <p className="py-6 text-center text-xs text-[#56656c]">
               No upcoming events found on your primary Google Calendar.
             </p>
           ) : (
-            <div className="divide-y divide-[#f5edf1]">
+            <div className="divide-y divide-[#efece5]">
               {events.map((ev) => {
                 const imported = state.ev.some(
                   (local) => local.n === ev.summary && local.date === ev.date
@@ -340,20 +340,20 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                   <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-[#23151c] truncate">{ev.summary}</span>
+                        <span className="font-semibold text-[#243238] truncate">{ev.summary}</span>
                         {ev.htmlLink && (
                           <a
                             href={safeUrl(ev.htmlLink)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[#9a828d] hover:text-[#c93b78] shrink-0"
+                            className="text-[#77858b] hover:text-[#4b6b59] shrink-0"
                             aria-label={`Open ${ev.summary} in Google Calendar`}
                           >
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
                       </div>
-                      <div className="text-[#705662] tabular-nums">
+                      <div className="text-[#56656c] tabular-nums">
                         {ev.date}
                         {ev.start ? ` · ${ev.start}${ev.end ? `–${ev.end}` : ''}` : ' · All day'}
                       </div>
@@ -373,8 +373,8 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                       }}
                       className={`rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                         imported
-                          ? 'bg-[#f8f1f4] text-[#8c737f] cursor-default'
-                          : 'bg-[#fce9f1] hover:bg-[#f7d4e4] text-[#a3265d]'
+                          ? 'bg-[#ece9e2] text-[#6d7b81] cursor-default'
+                          : 'bg-[#e5ede8] hover:bg-[#d6e4e0] text-[#3b5547]'
                       }`}
                     >
                       {imported ? 'In planner' : 'Import'}
@@ -399,17 +399,17 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
               className="flex items-center gap-2"
             >
               <div className="relative flex-1">
-                <Search className="w-3.5 h-3.5 text-[#9a828d] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#77858b] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   value={mailQuery}
                   onChange={(e) => setMailQuery(e.target.value)}
                   placeholder="Search Gmail (e.g. GSoC, interview, github)..."
-                  className="w-full rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] pl-8 pr-3 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] pl-8 pr-3 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-[#23151c] hover:bg-[#3a222e] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-lg bg-[#243238] hover:bg-[#354850] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
               >
                 Search
               </button>
@@ -426,8 +426,8 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                   }}
                   className={`rounded-md px-2 py-1 font-medium cursor-pointer ${
                     mailQuery === q
-                      ? 'bg-[#fce9f1] text-[#a3265d] font-semibold'
-                      : 'text-[#705662] hover:bg-[#f8f1f4]'
+                      ? 'bg-[#e5ede8] text-[#3b5547] font-semibold'
+                      : 'text-[#56656c] hover:bg-[#ece9e2]'
                   }`}
                 >
                   {q || 'All recent'}
@@ -438,26 +438,26 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
             {loading ? (
               <div className="space-y-2 py-2">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-12 rounded-lg bg-[#f8f1f4] animate-pulse" />
+                  <div key={i} className="h-12 rounded-lg bg-[#ece9e2] animate-pulse" />
                 ))}
               </div>
             ) : emails.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#705662]">
+              <p className="py-6 text-center text-xs text-[#56656c]">
                 No messages matched this search in your Gmail.
               </p>
             ) : (
-              <div className="divide-y divide-[#f5edf1] max-h-64 overflow-y-auto pr-1">
+              <div className="divide-y divide-[#efece5] max-h-64 overflow-y-auto pr-1">
                 {emails.map((msg) => (
                   <div key={msg.id} className="py-2.5 text-xs">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-semibold text-[#23151c] truncate">{msg.subject}</span>
-                      <span className="text-[11px] text-[#9a828d] shrink-0 tabular-nums">
+                      <span className="font-semibold text-[#243238] truncate">{msg.subject}</span>
+                      <span className="text-[11px] text-[#77858b] shrink-0 tabular-nums">
                         {formatShortDate(msg.date)}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#a3265d] truncate mt-0.5">{msg.from}</div>
+                    <div className="text-[11px] text-[#3b5547] truncate mt-0.5">{msg.from}</div>
                     {msg.snippet && (
-                      <p className="text-[11px] text-[#705662] line-clamp-2 mt-0.5">
+                      <p className="text-[11px] text-[#56656c] line-clamp-2 mt-0.5">
                         {msg.snippet}
                       </p>
                     )}
@@ -486,34 +486,34 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                 },
               });
             }}
-            className="lg:col-span-5 rounded-xl bg-[#fdf9fb] border border-[#f2e2ea] p-3.5 space-y-2"
+            className="lg:col-span-5 rounded-xl bg-[#f9f7f3] border border-[#e3dfd6] p-3.5 space-y-2"
           >
-            <div className="text-xs font-bold text-[#23151c]">Save a Gmail Draft</div>
+            <div className="text-xs font-bold text-[#243238]">Save a Gmail Draft</div>
             <input
               type="email"
               required
               value={draftTo}
               onChange={(e) => setDraftTo(e.target.value)}
               placeholder="Recipient email"
-              className="w-full rounded-lg border border-[#e6d2dc] bg-white px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+              className="w-full rounded-lg border border-[#d7d1c7] bg-white px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
             />
             <input
               required
               value={draftSubject}
               onChange={(e) => setDraftSubject(e.target.value)}
               placeholder="Subject"
-              className="w-full rounded-lg border border-[#e6d2dc] bg-white px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+              className="w-full rounded-lg border border-[#d7d1c7] bg-white px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
             />
             <textarea
               rows={4}
               value={draftBody}
               onChange={(e) => setDraftBody(e.target.value)}
               placeholder="Write your intro mail or follow-up note..."
-              className="w-full resize-none rounded-lg border border-[#e6d2dc] bg-white px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+              className="w-full resize-none rounded-lg border border-[#d7d1c7] bg-white px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
             />
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#c93b78] hover:bg-[#a3265d] py-2 text-xs font-semibold text-white cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] py-2 text-xs font-semibold text-white cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               Save to Gmail Drafts
@@ -550,18 +550,18 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
               placeholder="New Google Task..."
-              className="flex-1 min-w-0 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="flex-1 min-w-0 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <input
               type="date"
               value={newTaskDue}
               onChange={(e) => setNewTaskDue(e.target.value)}
               aria-label="Due date"
-              className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+              className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Task
@@ -571,15 +571,15 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
           {loading ? (
             <div className="space-y-2 py-2">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-10 rounded-lg bg-[#f8f1f4] animate-pulse" />
+                <div key={i} className="h-10 rounded-lg bg-[#ece9e2] animate-pulse" />
               ))}
             </div>
           ) : tasks.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#705662]">
+            <p className="py-6 text-center text-xs text-[#56656c]">
               No tasks found in your default Google Tasks list.
             </p>
           ) : (
-            <div className="divide-y divide-[#f5edf1]">
+            <div className="divide-y divide-[#efece5]">
               {tasks.map((t) => {
                 const imported = state.tp.some((local) => local.n === t.title);
                 const done = t.status === 'completed';
@@ -589,18 +589,18 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                       <span
                         className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                           done
-                            ? 'bg-[#c93b78] border-[#c93b78] text-white'
-                            : 'border-[#dac1cd] bg-white'
+                            ? 'bg-[#4b6b59] border-[#4b6b59] text-white'
+                            : 'border-[#c7c1b6] bg-white'
                         }`}
                       >
                         {done ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
                       </span>
                       <div className="min-w-0">
-                        <div className={`font-medium truncate ${done ? 'line-through text-[#8c737f]' : 'text-[#23151c]'}`}>
+                        <div className={`font-medium truncate ${done ? 'line-through text-[#6d7b81]' : 'text-[#243238]'}`}>
                           {t.title}
                         </div>
                         {t.due && (
-                          <div className="text-[11px] text-[#705662] tabular-nums">Due {t.due}</div>
+                          <div className="text-[11px] text-[#56656c] tabular-nums">Due {t.due}</div>
                         )}
                       </div>
                     </div>
@@ -619,8 +619,8 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                       }}
                       className={`rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                         imported
-                          ? 'bg-[#f8f1f4] text-[#8c737f] cursor-default'
-                          : 'bg-[#fce9f1] hover:bg-[#f7d4e4] text-[#a3265d]'
+                          ? 'bg-[#ece9e2] text-[#6d7b81] cursor-default'
+                          : 'bg-[#e5ede8] hover:bg-[#d6e4e0] text-[#3b5547]'
                       }`}
                     >
                       {imported ? 'In planner' : 'Import'}
@@ -639,17 +639,17 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={pendingConfirm.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#23151c]/45 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#243238]/45 backdrop-blur-[2px] p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white border border-[#ecdde5] shadow-xl p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[#23151c]">{pendingConfirm.title}</h3>
-            <p className="text-xs text-[#5c3c4b] leading-relaxed">{pendingConfirm.description}</p>
+          <div className="w-full max-w-sm rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] shadow-xl p-5 space-y-3">
+            <h3 className="text-sm font-bold text-[#243238]">{pendingConfirm.title}</h3>
+            <p className="text-xs text-[#45575f] leading-relaxed">{pendingConfirm.description}</p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 disabled={confirmBusy}
                 onClick={() => setPendingConfirm(null)}
-                className="rounded-lg border border-[#e6d2dc] px-3 py-1.5 text-xs font-medium text-[#5c3c4b] cursor-pointer"
+                className="rounded-lg border border-[#d7d1c7] px-3 py-1.5 text-xs font-medium text-[#45575f] cursor-pointer"
               >
                 Cancel
               </button>
@@ -657,7 +657,7 @@ export const GoogleSyncPanel: React.FC<GoogleSyncPanelProps> = ({
                 type="button"
                 disabled={confirmBusy}
                 onClick={() => void runConfirmedAction()}
-                className="rounded-lg bg-[#c93b78] hover:bg-[#a3265d] disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
               >
                 {confirmBusy ? 'Saving...' : pendingConfirm.confirmLabel}
               </button>

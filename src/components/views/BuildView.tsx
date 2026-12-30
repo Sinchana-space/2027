@@ -47,7 +47,7 @@ interface BuildViewProps {
 const STATUS_BADGE: Record<string, string> = {
   Merged: 'bg-purple-50 text-purple-700 border-purple-200',
   'In Review': 'bg-amber-50 text-amber-800 border-amber-200',
-  'In Progress': 'bg-[#fce9f1] text-[#9d2559] border-[#f4c6db]',
+  'In Progress': 'bg-[#e5ede8] text-[#364f42] border-[#c7d9d3]',
   'To Triage': 'bg-slate-100 text-slate-700 border-slate-200',
 };
 
@@ -304,13 +304,13 @@ export const BuildView: React.FC<BuildViewProps> = ({
       <HeroBanner>
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2">
-            <p className="text-xs font-medium text-rose-200/80 uppercase tracking-[0.08em]">
+            <p className="text-xs font-medium text-[#e3ecee]/85 uppercase tracking-[0.08em]">
               Cross-Organisation Engineering Log
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Build &amp; Contributions
             </h1>
-            <p className="text-sm text-rose-100/80 max-w-xl">
+            <p className="text-sm text-[#f2eee7]/85 max-w-xl">
               Aggregated issues, pull requests, and manual commits across every GSoC organisation folder.
             </p>
           </div>
@@ -339,7 +339,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
       </HeroBanner>
 
       {/* Live GitHub Profile Sync */}
-      <section className="rounded-2xl border border-[#ecdde5] bg-white p-5">
+      <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3 min-w-0">
             {ghProfile?.avatarUrl && !ghAvatarBroken ? (
@@ -348,14 +348,14 @@ export const BuildView: React.FC<BuildViewProps> = ({
                 alt={ghProfile.username}
                 referrerPolicy="no-referrer"
                 onError={() => setGhAvatarBroken(true)}
-                className="h-11 w-11 rounded-xl object-cover border border-[#ecdde5] shrink-0"
+                className="h-11 w-11 rounded-xl object-cover border border-[#dfd9cf] shrink-0"
               />
             ) : (
               <GitHubIconImg className="w-11 h-11 rounded-xl" />
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-bold text-[#23151c]">
+                <h2 className="text-sm font-bold text-[#243238]">
                   {ghProfile
                     ? ghProfile.name || ghProfile.username
                     : 'Live GitHub Sync'}
@@ -365,14 +365,14 @@ export const BuildView: React.FC<BuildViewProps> = ({
                     href={safeUrl(ghProfile.profileUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#c93b78] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#4b6b59] hover:underline"
                   >
                     @{ghProfile.username}
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
               </div>
-              <p className="text-xs text-[#705662] mt-0.5 tabular-nums">
+              <p className="text-xs text-[#56656c] mt-0.5 tabular-nums">
                 {ghProfile
                   ? `${ghProfile.publicRepos} repos · ${ghProfile.followers} followers · ${ghProfile.openPrCount} open PRs · ${ghProfile.mergedPrCount} merged PRs`
                   : ghLoading
@@ -390,11 +390,11 @@ export const BuildView: React.FC<BuildViewProps> = ({
                   onChange={(e) => setGhInput(e.target.value)}
                   placeholder="GitHub username"
                   aria-label="GitHub username"
-                  className="w-40 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                  className="w-40 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                 >
                   Connect
                 </button>
@@ -405,7 +405,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
                       setGhInput(activeGhUser);
                       setEditingGh(false);
                     }}
-                    className="rounded-lg border border-[#e6d2dc] px-2.5 py-1.5 text-xs text-[#5c3c4b] cursor-pointer"
+                    className="rounded-lg border border-[#d7d1c7] px-2.5 py-1.5 text-xs text-[#45575f] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -416,7 +416,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingGh(true)}
-                  className="rounded-lg border border-[#e6d2dc] bg-white hover:bg-[#faf1f5] px-3 py-1.5 text-xs font-medium text-[#5c3c4b] whitespace-nowrap cursor-pointer"
+                  className="rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] px-3 py-1.5 text-xs font-medium text-[#45575f] whitespace-nowrap cursor-pointer"
                 >
                   Change handle
                 </button>
@@ -424,7 +424,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
                   type="button"
                   onClick={() => void fetchGitHub(activeGhUser)}
                   disabled={ghLoading}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#fce9f1] hover:bg-[#f7d4e4] disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-[#a3265d] whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#e5ede8] hover:bg-[#d6e4e0] disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-[#3b5547] whitespace-nowrap cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${ghLoading ? 'animate-spin' : ''}`} />
                   Sync
@@ -441,12 +441,12 @@ export const BuildView: React.FC<BuildViewProps> = ({
         )}
 
         {ghProfile && ghProfile.recentPrs.length > 0 && (
-          <div className="mt-4 pt-3 border-t border-[#f5edf1]">
+          <div className="mt-4 pt-3 border-t border-[#efece5]">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-[#23151c]">Recent Pull Requests</span>
-              <span className="text-[11px] text-[#705662]">Import straight into your Contribution Log</span>
+              <span className="text-xs font-bold text-[#243238]">Recent Pull Requests</span>
+              <span className="text-[11px] text-[#56656c]">Import straight into your Contribution Log</span>
             </div>
-            <div className="divide-y divide-[#f8f1f4]">
+            <div className="divide-y divide-[#ece9e2]">
               {ghProfile.recentPrs.slice(0, 5).map((pr) => {
                 const label = `${pr.title} (${pr.state})`;
                 const exists = state.pr.some(
@@ -462,11 +462,11 @@ export const BuildView: React.FC<BuildViewProps> = ({
                         href={safeUrl(pr.url)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-medium text-[#23151c] hover:text-[#c93b78] truncate"
+                        className="font-medium text-[#243238] hover:text-[#4b6b59] truncate"
                       >
                         {pr.title}
                       </a>
-                      <span className="text-[#705662] shrink-0 hidden sm:inline">
+                      <span className="text-[#56656c] shrink-0 hidden sm:inline">
                         {pr.repo} · {pr.state}
                       </span>
                     </div>
@@ -476,8 +476,8 @@ export const BuildView: React.FC<BuildViewProps> = ({
                       onClick={() => handleImportPr(pr)}
                       className={`rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                         exists
-                          ? 'bg-[#f8f1f4] text-[#8c737f] cursor-default'
-                          : 'bg-[#fce9f1] hover:bg-[#f7d4e4] text-[#a3265d]'
+                          ? 'bg-[#ece9e2] text-[#6d7b81] cursor-default'
+                          : 'bg-[#e5ede8] hover:bg-[#d6e4e0] text-[#3b5547]'
                       }`}
                     >
                       {exists ? 'In log' : '+ Add to log'}
@@ -504,7 +504,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
               key={folder.id}
               type="button"
               onClick={() => onOpenOrgFolder(folder.id)}
-              className="group text-left rounded-2xl border border-[#ecdde5] bg-white p-4 hover:border-[#e5b5cb] transition-colors cursor-pointer"
+              className="group text-left rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-4 hover:border-[#bccdc8] transition-colors cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -515,24 +515,24 @@ export const BuildView: React.FC<BuildViewProps> = ({
                     <Folder className="w-4 h-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="font-display text-sm font-semibold text-[#23151c] truncate">
+                    <div className="font-display text-sm font-semibold text-[#243238] truncate">
                       {folder.name}
                     </div>
-                    <div className="text-[11px] text-[#7a616d] truncate font-mono">
+                    <div className="text-[11px] text-[#5f6f76] truncate font-mono">
                       {folder.githubRepo}
                     </div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-[#a08994] group-hover:text-[#c93b78] shrink-0" />
+                <ArrowUpRight className="w-4 h-4 text-[#7c8a90] group-hover:text-[#4b6b59] shrink-0" />
               </div>
 
               <div className="flex items-center justify-between text-xs text-[#6a4f5c] mb-1.5 tabular-nums">
                 <span>
                   {merged} merged · {open} active
                 </span>
-                <span className="font-semibold text-[#23151c]">{pct}% setup</span>
+                <span className="font-semibold text-[#243238]">{pct}% setup</span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-[#f5eaef] overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-[#e9ece8] overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{ width: `${pct}%`, backgroundColor: folder.color }}
@@ -545,14 +545,14 @@ export const BuildView: React.FC<BuildViewProps> = ({
 
       {/* Main Split: Cross-Org Issue Tracker + Manual Contribution Log */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <section className="xl:col-span-2 rounded-2xl border border-[#ecdde5] bg-white p-5">
+        <section className="xl:col-span-2 rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <div>
-              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#23151c]">
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#243238]">
                 <GitHubIconImg className="w-6 h-6 rounded-md" />
                 All Tracked Issues &amp; PRs
               </h2>
-              <p className="text-xs text-[#7a616d]">
+              <p className="text-xs text-[#5f6f76]">
                 Synced live from your GSoC organisation folders
               </p>
             </div>
@@ -564,8 +564,8 @@ export const BuildView: React.FC<BuildViewProps> = ({
                   onClick={() => setStatusFilter(tab)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     statusFilter === tab
-                      ? 'bg-[#c93b78] text-white'
-                      : 'bg-[#f7edf2] text-[#684c59] hover:bg-[#e5ece8]'
+                      ? 'bg-[#4b6b59] text-white'
+                      : 'bg-[#eceae3] text-[#4c5f67] hover:bg-[#e5ece8]'
                   }`}
                 >
                   {tab}
@@ -577,7 +577,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[540px] border-collapse">
               <thead>
-                <tr className="border-b border-[#f1e3ea] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7a616d]">
+                <tr className="border-b border-[#e4e0d7] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5f6f76]">
                   <th className="py-2 pr-3 text-left">Organisation</th>
                   <th className="py-2 pr-3 text-left">Title</th>
                   <th className="py-2 px-2 text-left">Status</th>
@@ -588,13 +588,13 @@ export const BuildView: React.FC<BuildViewProps> = ({
                 {filteredIssues.map((item) => (
                   <tr
                     key={`${item.orgId}-${item.id}`}
-                    className="border-b border-[#f7edf2] last:border-b-0 hover:bg-[#fcf7f9]"
+                    className="border-b border-[#eceae3] last:border-b-0 hover:bg-[#f7f5f0]"
                   >
                     <td className="py-2.5 pr-3">
                       <button
                         type="button"
                         onClick={() => onOpenOrgFolder(item.orgId)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#23151c] hover:text-[#c93b78] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#243238] hover:text-[#4b6b59] cursor-pointer"
                       >
                         <span
                           className="h-2 w-2 rounded-full shrink-0"
@@ -603,7 +603,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
                         {item.orgName}
                       </button>
                     </td>
-                    <td className="py-2.5 pr-3 text-sm text-[#2e1c25]">{item.title}</td>
+                    <td className="py-2.5 pr-3 text-sm text-[#2d3c43]">{item.title}</td>
                     <td className="py-2.5 px-2">
                       <span
                         className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
@@ -613,7 +613,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
                         {item.status}
                       </span>
                     </td>
-                    <td className="py-2.5 pl-2 text-right text-xs text-[#7a616d] whitespace-nowrap">
+                    <td className="py-2.5 pl-2 text-right text-xs text-[#5f6f76] whitespace-nowrap">
                       {item.lastActivity}
                     </td>
                   </tr>
@@ -621,19 +621,19 @@ export const BuildView: React.FC<BuildViewProps> = ({
               </tbody>
             </table>
             {filteredIssues.length === 0 && (
-              <div className="py-8 text-center text-sm text-[#7a616d]">
+              <div className="py-8 text-center text-sm text-[#5f6f76]">
                 No items match this status filter.
               </div>
             )}
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#ecdde5] bg-white p-5 flex flex-col">
+        <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5 flex flex-col">
           <div className="mb-3">
-            <h2 className="font-display text-base font-semibold text-[#23151c]">
+            <h2 className="font-display text-base font-semibold text-[#243238]">
               Contribution Log
             </h2>
-            <p className="text-xs text-[#7a616d]">
+            <p className="text-xs text-[#5f6f76]">
               Quick record for commits, docs edits, or reviews
             </p>
           </div>
@@ -644,13 +644,13 @@ export const BuildView: React.FC<BuildViewProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Fixed typos in quickstart guide"
-              className="w-full rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1.5 text-sm text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-1.5 text-sm text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <div className="flex items-center gap-2">
               <select
                 value={org}
                 onChange={(e) => setOrg(e.target.value)}
-                className="flex-1 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1.5 text-xs text-[#23151c] focus:border-[#c93b78] focus:outline-none"
+                className="flex-1 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs text-[#243238] focus:border-[#4b6b59] focus:outline-none"
               >
                 {state.orgs.map((o) => (
                   <option key={o.id} value={o.name}>
@@ -662,7 +662,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
               <select
                 value={kind}
                 onChange={(e) => setKind(e.target.value as ManualContribution['kind'])}
-                className="w-24 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2 py-1.5 text-xs text-[#23151c] focus:border-[#c93b78] focus:outline-none"
+                className="w-24 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2 py-1.5 text-xs text-[#243238] focus:border-[#4b6b59] focus:outline-none"
               >
                 <option value="PR">PR</option>
                 <option value="Commit">Commit</option>
@@ -670,7 +670,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center rounded-lg bg-[#c93b78] p-1.5 text-white hover:bg-[#ad2d65] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center rounded-lg bg-[#4b6b59] p-1.5 text-white hover:bg-[#405c4d] transition-colors cursor-pointer"
                 aria-label="Add contribution"
               >
                 <Plus className="w-4 h-4" />
@@ -689,16 +689,16 @@ export const BuildView: React.FC<BuildViewProps> = ({
               return (
                 <div
                   key={entry.id}
-                  className="flex items-start gap-2.5 rounded-xl border border-[#f1e3ea] bg-[#fdf9fb] p-3"
+                  className="flex items-start gap-2.5 rounded-xl border border-[#e4e0d7] bg-[#f9f7f3] p-3"
                 >
-                  <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#fce9f1] text-[#c93b78]">
+                  <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#e5ede8] text-[#4b6b59]">
                     <Icon className="w-3.5 h-3.5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-[#23151c] leading-snug">
+                    <div className="text-sm font-medium text-[#243238] leading-snug">
                       {entry.title}
                     </div>
-                    <div className="text-[11px] text-[#7a616d] mt-0.5 tabular-nums">
+                    <div className="text-[11px] text-[#5f6f76] mt-0.5 tabular-nums">
                       {entry.org} · {entry.kind} · {entry.date}
                     </div>
                   </div>
@@ -706,7 +706,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
                     type="button"
                     onClick={() => deleteContribution(entry.id)}
                     aria-label="Delete log entry"
-                    className="rounded-md p-1 text-[#a08994] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                    className="rounded-md p-1 text-[#7c8a90] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -714,7 +714,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
               );
             })}
             {state.pr.length === 0 && (
-              <p className="py-6 text-center text-xs text-[#7a616d]">
+              <p className="py-6 text-center text-xs text-[#5f6f76]">
                 No manual contributions logged yet.
               </p>
             )}

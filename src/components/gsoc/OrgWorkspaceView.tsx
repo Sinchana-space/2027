@@ -70,10 +70,10 @@ const PROPOSAL_STATUS_CYCLE: ProposalSectionStatus[] = [
 ];
 
 const statusTextColor: Record<IssueStatus | ChecklistStatus | ProposalSectionStatus, string> = {
-  Completed: 'text-[#9d2559] bg-[#fce9f1] border-[#f4c6db]',
-  Complete: 'text-[#9d2559] bg-[#fce9f1] border-[#f4c6db]',
+  Completed: 'text-[#364f42] bg-[#e5ede8] border-[#c7d9d3]',
+  Complete: 'text-[#364f42] bg-[#e5ede8] border-[#c7d9d3]',
   Merged: 'text-violet-700 bg-violet-50 border-violet-200/80',
-  Drafted: 'text-[#9d2559] bg-[#fce9f1] border-[#f4c6db]',
+  Drafted: 'text-[#364f42] bg-[#e5ede8] border-[#c7d9d3]',
   'In Review': 'text-amber-700 bg-amber-50 border-amber-200/80',
   'In Progress': 'text-amber-700 bg-amber-50 border-amber-200/80',
   'To Triage': 'text-sky-700 bg-sky-50 border-sky-200/80',
@@ -406,7 +406,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-100/90 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#f2eee7]/90 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back to GSoC Folders
@@ -427,15 +427,15 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                 {org.name} Workspace
               </h1>
             </div>
-            <p className="text-sm text-rose-50/85 mt-1">
+            <p className="text-sm text-[#f2eee7]/90 mt-1">
               GSoC 2027 · {org.tagline}
             </p>
 
             {/* Clean unboxed metadata strip */}
-            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-rose-100/80">
+            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#f2eee7]/85">
               <span>{org.techStack.join(' · ')}</span>
               <span aria-hidden="true" className="text-white/35">|</span>
-              <span className="text-rose-200 font-medium">{org.statusLabel}</span>
+              <span className="text-[#e3ecee] font-medium">{org.statusLabel}</span>
             </div>
 
             {/* Primary action bar */}
@@ -467,7 +467,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
               <button
                 type="button"
                 onClick={handleSaveButton}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-pink-400/30 bg-rose-500/20 hover:bg-rose-500/30 px-3.5 py-2 text-xs font-medium text-rose-50 transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#c5d7dc]/40 bg-[#7fa1ab]/25 hover:bg-[#7fa1ab]/35 px-3.5 py-2 text-xs font-medium text-[#f2eee7] transition-colors whitespace-nowrap cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {savedLabel}
@@ -482,7 +482,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="text-xs text-rose-100/70 hover:text-rose-200 transition-colors cursor-pointer"
+                  className="text-xs text-[#f2eee7]/70 hover:text-[#e3ecee] transition-colors cursor-pointer"
                 >
                   Remove Folder
                 </button>
@@ -498,7 +498,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="text-rose-100 hover:text-white cursor-pointer"
+                    className="text-[#f2eee7] hover:text-white cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -517,7 +517,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                 title="Setup Checklist"
                 percent={setupPct}
                 subtitle={`${setupDone} / ${setupTotal} Done`}
-                accentColor="#f472b6"
+                accentColor="#7f9e95"
               />
               <ProgressRing
                 title="PRs Merged"
@@ -540,33 +540,33 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
       {/* Row 1: First-Contribution Checklist + Community & Quick Links (with Mailing List!) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* First-Contribution Checklist */}
-        <section className="lg:col-span-6 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="lg:col-span-6 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-start justify-between gap-4 mb-3">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-bold text-[#23151c]">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[#243238]">
                 <TasksIconImg className="w-6 h-6" />
                 First-Contribution Checklist
               </h2>
-              <p className="text-xs text-[#705662] mt-0.5">
+              <p className="text-xs text-[#56656c] mt-0.5">
                 Prerequisites & initial contributions
               </p>
             </div>
             <div className="flex flex-col items-end gap-1.5 shrink-0">
-              <span className="text-xs font-semibold text-[#23151c] tabular-nums">
+              <span className="text-xs font-semibold text-[#243238] tabular-nums">
                 {setupDone} / {setupTotal} completed
               </span>
-              <div className="h-1.5 w-28 sm:w-36 rounded-full bg-[#f2e5eb] overflow-hidden">
+              <div className="h-1.5 w-28 sm:w-36 rounded-full bg-[#e6e1d8] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[#c93b78] transition-all duration-300"
+                  className="h-full rounded-full bg-[#4b6b59] transition-all duration-300"
                   style={{ width: `${setupPct}%` }}
                 />
               </div>
             </div>
           </div>
 
-          <div className="divide-y divide-[#f5edf1] flex-1">
+          <div className="divide-y divide-[#efece5] flex-1">
             {org.checklist.length === 0 ? (
-              <p className="py-6 text-sm text-[#705662] text-center">
+              <p className="py-6 text-sm text-[#56656c] text-center">
                 No checklist items yet. Add your first onboarding step below.
               </p>
             ) : (
@@ -581,8 +581,8 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                     aria-label={item.done ? `Mark ${item.title} incomplete` : `Complete ${item.title}`}
                     className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors cursor-pointer ${
                       item.done
-                        ? 'bg-[#c93b78] border-[#c93b78] text-white'
-                        : 'border-[#dac1cd] bg-white hover:border-[#c93b78]'
+                        ? 'bg-[#4b6b59] border-[#4b6b59] text-white'
+                        : 'border-[#c7c1b6] bg-white hover:border-[#4b6b59]'
                     }`}
                   >
                     {item.done && <Check className="w-3 h-3 stroke-[3]" />}
@@ -590,7 +590,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   <span
                     onClick={() => handleToggleChecklist(item.id)}
                     className={`flex-1 min-w-0 cursor-pointer ${
-                      item.done ? 'text-[#5c3c4b]' : 'text-[#23151c]'
+                      item.done ? 'text-[#45575f]' : 'text-[#243238]'
                     }`}
                   >
                     {item.title}
@@ -609,7 +609,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                     type="button"
                     onClick={() => handleDeleteChecklist(item.id)}
                     aria-label={`Remove ${item.title}`}
-                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#9a828d] hover:text-rose-600 transition-opacity p-0.5 cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#77858b] hover:text-rose-600 transition-opacity p-0.5 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -625,11 +625,11 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
               onChange={(e) => setNewChecklistTitle(e.target.value)}
               placeholder="+ Add Checklist Item..."
               aria-label="New checklist item"
-              className="flex-1 min-w-0 rounded-lg border border-[#ecdde5] bg-[#fcf7f9] px-3 py-2 text-xs text-[#23151c] placeholder:text-[#8f7682] focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="flex-1 min-w-0 rounded-lg border border-[#dfd9cf] bg-[#f7f5f0] px-3 py-2 text-xs text-[#243238] placeholder:text-[#6f7d83] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#ecdde5] bg-[#faf1f5] text-[#23151c] hover:bg-[#c93b78] hover:text-white hover:border-[#c93b78] transition-colors cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#dfd9cf] bg-[#eae7e0] text-[#243238] hover:bg-[#4b6b59] hover:text-white hover:border-[#4b6b59] transition-colors cursor-pointer"
               aria-label="Add checklist item"
             >
               <Plus className="w-4 h-4" />
@@ -638,21 +638,21 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
         </section>
 
         {/* Community & Quick Links (Prominent Mailing List card!) */}
-        <section className="lg:col-span-6 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="lg:col-span-6 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-start justify-between gap-4 mb-4">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-bold text-[#23151c]">
-                <Link2 className="w-4 h-4 text-[#c93b78]" />
+              <h2 className="flex items-center gap-2 text-base font-bold text-[#243238]">
+                <Link2 className="w-4 h-4 text-[#4b6b59]" />
                 Community & Quick Links
               </h2>
-              <p className="text-xs text-[#705662] mt-0.5">
+              <p className="text-xs text-[#56656c] mt-0.5">
                 Official repositories, mailing list, docs & chat channels
               </p>
             </div>
             <button
               type="button"
               onClick={openEditLinks}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#c93b78] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#4b6b59] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Pencil className="w-3 h-3" />
               Edit Mailing & Links
@@ -671,18 +671,18 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   openEditLinks();
                 }
               }}
-              className="group flex items-center justify-between gap-3 rounded-xl border border-[#ecdde5] bg-[#fdf9fb] px-3.5 py-3 hover:border-[#c93b78]/40 hover:bg-[#fbf2f6] transition-colors"
+              className="group flex items-center justify-between gap-3 rounded-xl border border-[#dfd9cf] bg-[#f9f7f3] px-3.5 py-3 hover:border-[#4b6b59]/40 hover:bg-[#e8eff2] transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <GitHubIconImg className="w-9 h-9" />
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#705662]">GitHub Repo</div>
-                  <div className="text-xs font-semibold text-[#23151c] truncate font-mono">
+                  <div className="text-[11px] text-[#56656c]">GitHub Repo</div>
+                  <div className="text-xs font-semibold text-[#243238] truncate font-mono">
                     {org.githubRepo || 'Set repository'}
                   </div>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#c93b78] whitespace-nowrap shrink-0">
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#4b6b59] whitespace-nowrap shrink-0">
                 View Repo
                 <ExternalLink className="w-3 h-3" />
               </span>
@@ -699,20 +699,20 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   openEditLinks();
                 }
               }}
-              className="group flex items-center justify-between gap-3 rounded-xl border border-[#ecdde5] bg-[#fdf9fb] px-3.5 py-3 hover:border-[#c93b78]/40 hover:bg-[#fbf2f6] transition-colors"
+              className="group flex items-center justify-between gap-3 rounded-xl border border-[#dfd9cf] bg-[#f9f7f3] px-3.5 py-3 hover:border-[#4b6b59]/40 hover:bg-[#e8eff2] transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#faf7f2] border border-[#e6dfd5]">
                   <JournalIconImg className="w-7 h-7" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#705662]">Contributor Guide</div>
-                  <div className="text-xs font-semibold text-[#23151c] truncate font-mono">
+                  <div className="text-[11px] text-[#56656c]">Contributor Guide</div>
+                  <div className="text-xs font-semibold text-[#243238] truncate font-mono">
                     {org.guideLabel || 'dev-guide.md'}
                   </div>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#c93b78] whitespace-nowrap shrink-0">
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#4b6b59] whitespace-nowrap shrink-0">
                 Read Guide
                 <ExternalLink className="w-3 h-3" />
               </span>
@@ -729,32 +729,32 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   openEditLinks();
                 }
               }}
-              className="group flex items-center justify-between gap-3 rounded-xl border border-[#ecdde5] bg-[#fdf9fb] px-3.5 py-3 hover:border-[#c93b78]/40 hover:bg-[#fbf2f6] transition-colors"
+              className="group flex items-center justify-between gap-3 rounded-xl border border-[#dfd9cf] bg-[#f9f7f3] px-3.5 py-3 hover:border-[#4b6b59]/40 hover:bg-[#e8eff2] transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <DiscordIconImg className="w-9 h-9" />
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#705662]">Community Chat</div>
-                  <div className="text-xs font-semibold text-[#23151c] truncate font-mono">
+                  <div className="text-[11px] text-[#56656c]">Community Chat</div>
+                  <div className="text-xs font-semibold text-[#243238] truncate font-mono">
                     {org.chatLabel || 'Set channel'}
                   </div>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#c93b78] whitespace-nowrap shrink-0">
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#4b6b59] whitespace-nowrap shrink-0">
                 Join Chat
                 <ExternalLink className="w-3 h-3" />
               </span>
             </a>
 
             {/* Mailing List (Highlighted interactive card with copy & Open Thread / mailto!) */}
-            <div className="flex flex-col justify-between gap-2 rounded-xl border border-[#c93b78]/25 bg-[#fdf0f6] px-3.5 py-3">
+            <div className="flex flex-col justify-between gap-2 rounded-xl border border-[#4b6b59]/25 bg-[#edf1ee] px-3.5 py-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <MailIconImg className="w-10 h-10 drop-shadow-[0_2px_4px_rgba(19,111,77,0.14)]" />
                   <div className="min-w-0">
-                    <div className="text-[11px] font-medium text-[#c93b78]">Mailing List</div>
+                    <div className="text-[11px] font-medium text-[#4b6b59]">Mailing List</div>
                     <div
-                      className="text-xs font-semibold text-[#23151c] truncate font-mono"
+                      className="text-xs font-semibold text-[#243238] truncate font-mono"
                       title={org.mailingList}
                     >
                       {org.mailingList || 'Add mailing list email'}
@@ -762,14 +762,14 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#c93b78]/15 text-[11px]">
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#4b6b59]/15 text-[11px]">
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleCopyMailing}
-                    className="inline-flex items-center gap-1 font-medium text-[#523544] hover:text-[#c93b78] cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1 font-medium text-[#523544] hover:text-[#4b6b59] cursor-pointer whitespace-nowrap"
                   >
-                    {copiedMail ? <Check className="w-3 h-3 text-[#c93b78]" /> : <Copy className="w-3 h-3" />}
+                    {copiedMail ? <Check className="w-3 h-3 text-[#4b6b59]" /> : <Copy className="w-3 h-3" />}
                     {copiedMail ? 'Copied' : 'Copy'}
                   </button>
                   {org.mailingList && (
@@ -785,7 +785,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         title={`Compose from ${ownerEmail}`}
-                        className="font-semibold text-[#c93b78] hover:underline whitespace-nowrap"
+                        className="font-semibold text-[#4b6b59] hover:underline whitespace-nowrap"
                       >
                         Gmail
                       </a>
@@ -795,7 +795,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                         )}&body=${encodeURIComponent(
                           `Hi ${org.name} team,\n\nI'm ${ownerName} (${ownerEmail}) and I'd love to start contributing.\n\nBest,\n${ownerName}`
                         )}`}
-                        className="font-medium text-[#523544] hover:text-[#c93b78] whitespace-nowrap"
+                        className="font-medium text-[#523544] hover:text-[#4b6b59] whitespace-nowrap"
                       >
                         Mail
                       </a>
@@ -812,7 +812,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                       openEditLinks();
                     }
                   }}
-                  className="inline-flex items-center gap-0.5 font-semibold text-[#c93b78] hover:underline whitespace-nowrap"
+                  className="inline-flex items-center gap-0.5 font-semibold text-[#4b6b59] hover:underline whitespace-nowrap"
                 >
                   Open Thread
                   <ExternalLink className="w-3 h-3" />
@@ -827,18 +827,18 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
               {org.extraResources.map((r) => (
                 <div
                   key={r.id}
-                  className="group flex items-center justify-between gap-2 rounded-lg border border-[#ecdde5] px-3 py-2 text-xs"
+                  className="group flex items-center justify-between gap-2 rounded-lg border border-[#dfd9cf] px-3 py-2 text-xs"
                 >
                   <div className="min-w-0 flex items-center gap-2">
-                    <span className="font-semibold text-[#23151c]">{r.label}</span>
-                    <span className="text-[#705662] font-mono truncate">{r.value}</span>
+                    <span className="font-semibold text-[#243238]">{r.label}</span>
+                    <span className="text-[#56656c] font-mono truncate">{r.value}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <a
                       href={safeUrl(r.url)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-[#c93b78] inline-flex items-center gap-0.5 hover:underline"
+                      className="font-semibold text-[#4b6b59] inline-flex items-center gap-0.5 hover:underline"
                     >
                       Open
                       <ExternalLink className="w-3 h-3" />
@@ -847,7 +847,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                       type="button"
                       onClick={() => handleDeleteResource(r.id)}
                       aria-label={`Remove ${r.label}`}
-                      className="text-[#9a828d] hover:text-rose-600 cursor-pointer"
+                      className="text-[#77858b] hover:text-rose-600 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -858,18 +858,18 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
           )}
 
           {/* Meeting Schedule strip */}
-          <div className="mt-3 rounded-lg border border-[#f0e1e8] bg-[#f7faf8] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c3c4b]">
+          <div className="mt-3 rounded-lg border border-[#e2ddd4] bg-[#f7faf8] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#45575f]">
             <span className="inline-flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#c93b78]" />
+              <Calendar className="w-3.5 h-3.5 text-[#4b6b59]" />
               {org.meetingSchedule}
             </span>
-            <span className="text-[#705662] font-mono">{org.matrixChannel}</span>
+            <span className="text-[#56656c] font-mono">{org.matrixChannel}</span>
           </div>
 
           <button
             type="button"
             onClick={() => setShowResourceModal(true)}
-            className="mt-3 w-full rounded-lg border border-[#ecdde5] bg-white hover:bg-[#faf1f5] py-2 text-xs font-semibold text-[#23151c] transition-colors cursor-pointer"
+            className="mt-3 w-full rounded-lg border border-[#dfd9cf] bg-white hover:bg-[#eae7e0] py-2 text-xs font-semibold text-[#243238] transition-colors cursor-pointer"
           >
             + Add Resource
           </button>
@@ -879,16 +879,16 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
       {/* Row 2: Issues & PRs Contribution Tracker | Mentors & Meeting Notes | Proposal Draft Editor */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         {/* Issues & PRs Contribution Tracker */}
-        <section className="xl:col-span-6 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="xl:col-span-6 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#23151c]">
-              <FolderOpen className="w-4 h-4 text-[#c93b78]" />
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#243238]">
+              <FolderOpen className="w-4 h-4 text-[#4b6b59]" />
               Issues & PRs Contribution Tracker
             </h2>
           </div>
 
           {/* Filter Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-[#f2e5eb] pb-2 mb-2">
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-[#e6e1d8] pb-2 mb-2">
             {ISSUE_FILTERS.map((f) => {
               const count = f === 'All' ? org.issues.length : org.issues.filter((i) => i.status === f).length;
               const active = issueFilter === f;
@@ -899,8 +899,8 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   onClick={() => setIssueFilter(f)}
                   className={`px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#e8f3ee] text-[#a3265d] font-semibold'
-                      : 'text-[#705662] hover:bg-[#faf1f5] hover:text-[#23151c]'
+                      ? 'bg-[#e8f3ee] text-[#3b5547] font-semibold'
+                      : 'text-[#56656c] hover:bg-[#eae7e0] hover:text-[#243238]'
                   }`}
                 >
                   {f}
@@ -912,13 +912,13 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
 
           <div className="overflow-x-auto flex-1">
             {filteredIssues.length === 0 ? (
-              <div className="py-8 text-center text-sm text-[#705662]">
-                No items in <span className="font-medium text-[#23151c]">{issueFilter}</span>.
+              <div className="py-8 text-center text-sm text-[#56656c]">
+                No items in <span className="font-medium text-[#243238]">{issueFilter}</span>.
               </div>
             ) : (
               <table className="w-full text-left border-collapse min-w-[460px]">
                 <thead>
-                  <tr className="border-b border-[#f5edf1] text-[11px] font-semibold text-[#705662]">
+                  <tr className="border-b border-[#efece5] text-[11px] font-semibold text-[#56656c]">
                     <th className="py-2 pr-3">Issue / PR Title</th>
                     <th className="py-2 px-2">Type</th>
                     <th className="py-2 px-2">Status</th>
@@ -927,16 +927,16 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                     <th className="py-2 pl-2 w-7" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f7edf2] text-xs">
+                <tbody className="divide-y divide-[#eceae3] text-xs">
                   {filteredIssues.map((iss) => (
-                    <tr key={iss.id} className="group hover:bg-[#fcf7f9] transition-colors">
-                      <td className="py-2.5 pr-3 font-medium text-[#23151c]">
+                    <tr key={iss.id} className="group hover:bg-[#f7f5f0] transition-colors">
+                      <td className="py-2.5 pr-3 font-medium text-[#243238]">
                         {iss.url ? (
                           <a
                             href={iss.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hover:text-[#c93b78] hover:underline"
+                            className="hover:text-[#4b6b59] hover:underline"
                           >
                             {iss.title}
                           </a>
@@ -944,7 +944,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                           iss.title
                         )}
                       </td>
-                      <td className="py-2.5 px-2 text-[#705662] font-mono">{iss.type}</td>
+                      <td className="py-2.5 px-2 text-[#56656c] font-mono">{iss.type}</td>
                       <td className="py-2.5 px-2">
                         <button
                           type="button"
@@ -960,7 +960,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                       <td className={`py-2.5 px-2 whitespace-nowrap ${priorityTextColor[iss.priority]}`}>
                         {iss.priority}
                       </td>
-                      <td className="py-2.5 px-2 text-right text-[#705662] whitespace-nowrap tabular-nums">
+                      <td className="py-2.5 px-2 text-right text-[#56656c] whitespace-nowrap tabular-nums">
                         {iss.lastActivity}
                       </td>
                       <td className="py-2.5 pl-2 text-right">
@@ -968,7 +968,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                           type="button"
                           onClick={() => handleDeleteIssue(iss.id)}
                           aria-label={`Delete ${iss.title}`}
-                          className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#9a828d] hover:text-rose-600 cursor-pointer"
+                          className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -983,37 +983,37 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
           <button
             type="button"
             onClick={() => setShowIssueModal(true)}
-            className="mt-3 w-full rounded-lg border border-[#ecdde5] bg-white hover:bg-[#faf1f5] py-2 text-xs font-semibold text-[#23151c] transition-colors cursor-pointer"
+            className="mt-3 w-full rounded-lg border border-[#dfd9cf] bg-white hover:bg-[#eae7e0] py-2 text-xs font-semibold text-[#243238] transition-colors cursor-pointer"
           >
             + Log Issue/PR
           </button>
         </section>
 
         {/* Mentors & Meeting Notes */}
-        <section className="xl:col-span-3 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="xl:col-span-3 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-bold text-[#23151c]">
-                <Users className="w-4 h-4 text-[#c93b78]" />
+              <h2 className="flex items-center gap-2 text-base font-bold text-[#243238]">
+                <Users className="w-4 h-4 text-[#4b6b59]" />
                 Mentors & Notes
               </h2>
-              <p className="text-xs text-[#705662] mt-0.5">
+              <p className="text-xs text-[#56656c] mt-0.5">
                 Mentorship & community check-ins
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowMentorModal(true)}
-              className="text-xs font-semibold text-[#c93b78] hover:underline whitespace-nowrap cursor-pointer"
+              className="text-xs font-semibold text-[#4b6b59] hover:underline whitespace-nowrap cursor-pointer"
             >
               + Mentor
             </button>
           </div>
 
-          <div className="text-[11px] font-semibold text-[#705662] mb-2">Primary Mentors</div>
+          <div className="text-[11px] font-semibold text-[#56656c] mb-2">Primary Mentors</div>
           <div className="space-y-2 mb-4">
             {org.mentors.length === 0 ? (
-              <p className="text-xs text-[#8f7682]">No mentors added yet.</p>
+              <p className="text-xs text-[#6f7d83]">No mentors added yet.</p>
             ) : (
               org.mentors.map((m) => (
                 <div key={m.id} className="group flex items-center justify-between gap-2">
@@ -1025,10 +1025,10 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                       {(m.name || m.handle.replace('@', '')).slice(0, 2)}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#23151c] truncate font-mono">
+                      <div className="text-xs font-semibold text-[#243238] truncate font-mono">
                         {m.handle}
                       </div>
-                      <div className="text-[11px] text-[#705662] truncate">
+                      <div className="text-[11px] text-[#56656c] truncate">
                         {m.role} · {m.channel}
                       </div>
                     </div>
@@ -1037,7 +1037,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                     type="button"
                     onClick={() => handleDeleteMentor(m.id)}
                     aria-label={`Remove ${m.handle}`}
-                    className="opacity-0 group-hover:opacity-100 text-[#9a828d] hover:text-rose-600 cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1046,27 +1046,27 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
             )}
           </div>
 
-          <div className="border-t border-[#f5edf1] pt-3 flex-1 space-y-2.5">
+          <div className="border-t border-[#efece5] pt-3 flex-1 space-y-2.5">
             {org.meetingNotes.length === 0 ? (
-              <p className="text-xs text-[#8f7682]">Record sync notes after community calls.</p>
+              <p className="text-xs text-[#6f7d83]">Record sync notes after community calls.</p>
             ) : (
               org.meetingNotes.map((mn) => (
-                <div key={mn.id} className="group text-xs leading-relaxed text-[#5c3c4b]">
+                <div key={mn.id} className="group text-xs leading-relaxed text-[#45575f]">
                   <div className="flex items-start justify-between gap-2">
                     <p>
-                      <strong className="text-[#23151c]">{mn.date}:</strong> {mn.summary}
+                      <strong className="text-[#243238]">{mn.date}:</strong> {mn.summary}
                     </p>
                     <button
                       type="button"
                       onClick={() => handleDeleteNote(mn.id)}
                       aria-label={`Delete note from ${mn.date}`}
-                      className="opacity-0 group-hover:opacity-100 text-[#9a828d] hover:text-rose-600 shrink-0 cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 text-[#77858b] hover:text-rose-600 shrink-0 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   {mn.nextSync && (
-                    <div className="mt-1 text-[11px] font-medium text-[#c93b78]">
+                    <div className="mt-1 text-[11px] font-medium text-[#4b6b59]">
                       Next Sync: {mn.nextSync}
                     </div>
                   )}
@@ -1078,28 +1078,28 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
           <button
             type="button"
             onClick={() => setShowNoteModal(true)}
-            className="mt-3 w-full rounded-lg border border-[#ecdde5] bg-white hover:bg-[#faf1f5] py-2 text-xs font-semibold text-[#23151c] transition-colors cursor-pointer"
+            className="mt-3 w-full rounded-lg border border-[#dfd9cf] bg-white hover:bg-[#eae7e0] py-2 text-xs font-semibold text-[#243238] transition-colors cursor-pointer"
           >
             + Add Meeting Note
           </button>
         </section>
 
         {/* Proposal Draft Editor */}
-        <section className="xl:col-span-3 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col">
+        <section className="xl:col-span-3 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="mb-3">
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#23151c]">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#243238]">
               <JournalIconImg className="w-5 h-5" />
               Proposal Draft Editor
             </h2>
-            <p className="text-xs text-[#23151c] font-medium mt-1 truncate">
+            <p className="text-xs text-[#243238] font-medium mt-1 truncate">
               {org.proposalTitle}
             </p>
-            <p className="text-[11px] text-[#705662] tabular-nums mt-0.5">
+            <p className="text-[11px] text-[#56656c] tabular-nums mt-0.5">
               {wordCount.toLocaleString()} words · {org.proposalStatus}
             </p>
           </div>
 
-          <div className="text-[11px] font-semibold text-[#705662] mb-1.5">
+          <div className="text-[11px] font-semibold text-[#56656c] mb-1.5">
             Section Completion
           </div>
           <div className="space-y-1.5 mb-3">
@@ -1112,7 +1112,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   title="Click to update section status"
                   className={`text-[11px] font-semibold whitespace-nowrap cursor-pointer hover:underline ${
                     sec.status === 'Complete' || sec.status === 'Drafted'
-                      ? 'text-[#c93b78]'
+                      ? 'text-[#4b6b59]'
                       : sec.status === 'In Progress'
                       ? 'text-amber-700'
                       : 'text-[#6c7d76]'
@@ -1124,7 +1124,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
             ))}
           </div>
 
-          <p className="flex-1 rounded-lg bg-[#f6f9f7] border border-[#f0e1e8] p-2.5 text-[11px] leading-relaxed text-[#5c3c4b] line-clamp-4">
+          <p className="flex-1 rounded-lg bg-[#f7f5f0] border border-[#e2ddd4] p-2.5 text-[11px] leading-relaxed text-[#45575f] line-clamp-4">
             {proposalPreview || 'Click Open Editor to start drafting your GSoC proposal in Markdown.'}
           </p>
 
@@ -1132,7 +1132,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
             <button
               type="button"
               onClick={() => setShowProposalModal(true)}
-              className="rounded-lg border border-[#ecdde5] bg-white hover:bg-[#c93b78] hover:text-white hover:border-[#c93b78] py-1.5 text-[11px] font-semibold text-[#23151c] transition-colors cursor-pointer whitespace-nowrap"
+              className="rounded-lg border border-[#dfd9cf] bg-white hover:bg-[#4b6b59] hover:text-white hover:border-[#4b6b59] py-1.5 text-[11px] font-semibold text-[#243238] transition-colors cursor-pointer whitespace-nowrap"
             >
               Open Editor
             </button>
@@ -1146,7 +1146,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg border border-[#ecdde5] bg-[#fdf0f6] hover:bg-[#fce2ee] py-1.5 text-[11px] font-semibold text-[#a3265d] transition-colors inline-flex items-center justify-center gap-1 whitespace-nowrap"
+              className="rounded-lg border border-[#dfd9cf] bg-[#edf1ee] hover:bg-[#fce2ee] py-1.5 text-[11px] font-semibold text-[#3b5547] transition-colors inline-flex items-center justify-center gap-1 whitespace-nowrap"
             >
               <Mail className="w-3 h-3" />
               Email
@@ -1154,7 +1154,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
             <button
               type="button"
               onClick={handleExportMarkdown}
-              className="rounded-lg border border-[#ecdde5] bg-white hover:bg-[#faf1f5] py-1.5 text-[11px] font-semibold text-[#23151c] transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+              className="rounded-lg border border-[#dfd9cf] bg-white hover:bg-[#eae7e0] py-1.5 text-[11px] font-semibold text-[#243238] transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
             >
               <Download className="w-3 h-3" />
               .md
@@ -1162,7 +1162,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
             <button
               type="button"
               onClick={() => window.print()}
-              className="rounded-lg border border-[#ecdde5] bg-white hover:bg-[#faf1f5] py-1.5 text-[11px] font-semibold text-[#23151c] transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+              className="rounded-lg border border-[#dfd9cf] bg-white hover:bg-[#eae7e0] py-1.5 text-[11px] font-semibold text-[#243238] transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
             >
               <Printer className="w-3 h-3" />
               Print
@@ -1176,34 +1176,34 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
         <ModalShell title="Log Issue or Pull Request" onClose={() => setShowIssueModal(false)}>
           <form onSubmit={handleAddIssue} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Title</label>
+              <label className="block text-xs font-medium text-[#45575f] mb-1">Title</label>
               <input
                 autoFocus
                 required
                 value={issueTitle}
                 onChange={(e) => setIssueTitle(e.target.value)}
                 placeholder="PR #1920 - Improve cache hit logging"
-                className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
               />
             </div>
             <div className="grid grid-cols-3 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Type</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Type</label>
                 <select
                   value={issueType}
                   onChange={(e) => setIssueType(e.target.value as IssueType)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-2.5 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-2.5 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                 >
                   <option value="PR">PR</option>
                   <option value="Issue">Issue</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Status</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Status</label>
                 <select
                   value={issueStatus}
                   onChange={(e) => setIssueStatus(e.target.value as IssueStatus)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-2.5 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-2.5 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                 >
                   {ISSUE_STATUS_CYCLE.map((st) => (
                     <option key={st} value={st}>{st}</option>
@@ -1211,11 +1211,11 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Priority</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Priority</label>
                 <select
                   value={issuePriority}
                   onChange={(e) => setIssuePriority(e.target.value as Priority)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-2.5 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-2.5 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                 >
                   <option value="High">High</option>
                   <option value="Medium">Medium</option>
@@ -1224,26 +1224,26 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5c3c4b] mb-1">URL (optional)</label>
+              <label className="block text-xs font-medium text-[#45575f] mb-1">URL (optional)</label>
               <input
                 type="url"
                 value={issueUrl}
                 onChange={(e) => setIssueUrl(e.target.value)}
                 placeholder="https://github.com/..."
-                className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowIssueModal(false)}
-                className="rounded-lg border border-[#e6d2dc] px-4 py-2 text-xs font-semibold text-[#5c3c4b] hover:bg-[#faf1f5] cursor-pointer"
+                className="rounded-lg border border-[#d7d1c7] px-4 py-2 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#c93b78] px-4 py-2 text-xs font-semibold text-white hover:bg-[#a3265d] cursor-pointer"
+                className="rounded-lg bg-[#4b6b59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3b5547] cursor-pointer"
               >
                 Save Entry
               </button>
@@ -1258,93 +1258,93 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
           <form onSubmit={handleSaveLinks} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Mailing List Address</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Mailing List Address</label>
                 <input
                   value={editMailing}
                   onChange={(e) => setEditMailing(e.target.value)}
                   placeholder="org-discuss@googlegroups.com"
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs font-mono focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs font-mono focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Mailing Archive / Thread URL</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Mailing Archive / Thread URL</label>
                 <input
                   value={editMailingUrl}
                   onChange={(e) => setEditMailingUrl(e.target.value)}
                   placeholder="https://groups.google.com/..."
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">GitHub Repo Label</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">GitHub Repo Label</label>
                 <input
                   value={editRepo}
                   onChange={(e) => setEditRepo(e.target.value)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs font-mono focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs font-mono focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">GitHub URL</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">GitHub URL</label>
                 <input
                   value={editRepoUrl}
                   onChange={(e) => setEditRepoUrl(e.target.value)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Contributor Guide Label</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Contributor Guide Label</label>
                 <input
                   value={editGuide}
                   onChange={(e) => setEditGuide(e.target.value)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs font-mono focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs font-mono focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Guide URL</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Guide URL</label>
                 <input
                   value={editGuideUrl}
                   onChange={(e) => setEditGuideUrl(e.target.value)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Community Chat Label</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Community Chat Label</label>
                 <input
                   value={editChat}
                   onChange={(e) => setEditChat(e.target.value)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs font-mono focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs font-mono focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Chat URL</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Chat URL</label>
                 <input
                   value={editChatUrl}
                   onChange={(e) => setEditChatUrl(e.target.value)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Weekly Meeting Schedule</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Weekly Meeting Schedule</label>
                 <input
                   value={editMeeting}
                   onChange={(e) => setEditMeeting(e.target.value)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Matrix / Secondary Channel</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Matrix / Secondary Channel</label>
                 <input
                   value={editMatrix}
                   onChange={(e) => setEditMatrix(e.target.value)}
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs font-mono focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs font-mono focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
             </div>
@@ -1352,13 +1352,13 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowEditLinksModal(false)}
-                className="rounded-lg border border-[#e6d2dc] px-4 py-2 text-xs font-semibold text-[#5c3c4b] hover:bg-[#faf1f5] cursor-pointer"
+                className="rounded-lg border border-[#d7d1c7] px-4 py-2 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#c93b78] px-4 py-2 text-xs font-semibold text-white hover:bg-[#a3265d] cursor-pointer"
+                className="rounded-lg bg-[#4b6b59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3b5547] cursor-pointer"
               >
                 Save Links
               </button>
@@ -1372,47 +1372,47 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
         <ModalShell title="Add Community Resource" onClose={() => setShowResourceModal(false)}>
           <form onSubmit={handleAddResource} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Resource Name</label>
+              <label className="block text-xs font-medium text-[#45575f] mb-1">Resource Name</label>
               <input
                 autoFocus
                 required
                 value={resLabel}
                 onChange={(e) => setResLabel(e.target.value)}
                 placeholder="GSoC Ideas List 2027"
-                className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Short Subtitle</label>
+              <label className="block text-xs font-medium text-[#45575f] mb-1">Short Subtitle</label>
               <input
                 value={resValue}
                 onChange={(e) => setResValue(e.target.value)}
                 placeholder="ideas.md"
-                className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm font-mono focus:border-[#c93b78] focus:outline-none"
+                className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm font-mono focus:border-[#4b6b59] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5c3c4b] mb-1">URL</label>
+              <label className="block text-xs font-medium text-[#45575f] mb-1">URL</label>
               <input
                 required
                 type="url"
                 value={resUrl}
                 onChange={(e) => setResUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowResourceModal(false)}
-                className="rounded-lg border border-[#e6d2dc] px-4 py-2 text-xs font-semibold text-[#5c3c4b] hover:bg-[#faf1f5] cursor-pointer"
+                className="rounded-lg border border-[#d7d1c7] px-4 py-2 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#c93b78] px-4 py-2 text-xs font-semibold text-white hover:bg-[#a3265d] cursor-pointer"
+                className="rounded-lg bg-[#4b6b59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3b5547] cursor-pointer"
               >
                 Add Resource
               </button>
@@ -1426,33 +1426,33 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
         <ModalShell title="Add Mentor" onClose={() => setShowMentorModal(false)}>
           <form onSubmit={handleAddMentor} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Handle</label>
+              <label className="block text-xs font-medium text-[#45575f] mb-1">Handle</label>
               <input
                 autoFocus
                 required
                 value={mentorHandle}
                 onChange={(e) => setMentorHandle(e.target.value)}
                 placeholder="@mentor_handle"
-                className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm font-mono focus:border-[#c93b78] focus:outline-none"
+                className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm font-mono focus:border-[#4b6b59] focus:outline-none"
               />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Role</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Role</label>
                 <input
                   value={mentorRole}
                   onChange={(e) => setMentorRole(e.target.value)}
                   placeholder="Lead Mentor"
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Channel</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Channel</label>
                 <input
                   value={mentorChannel}
                   onChange={(e) => setMentorChannel(e.target.value)}
                   placeholder="Slack / Matrix / Email"
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
             </div>
@@ -1460,13 +1460,13 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowMentorModal(false)}
-                className="rounded-lg border border-[#e6d2dc] px-4 py-2 text-xs font-semibold text-[#5c3c4b] hover:bg-[#faf1f5] cursor-pointer"
+                className="rounded-lg border border-[#d7d1c7] px-4 py-2 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#c93b78] px-4 py-2 text-xs font-semibold text-white hover:bg-[#a3265d] cursor-pointer"
+                className="rounded-lg bg-[#4b6b59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3b5547] cursor-pointer"
               >
                 Add Mentor
               </button>
@@ -1481,26 +1481,26 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
           <form onSubmit={handleAddNote} className="space-y-3">
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Meeting Title / Date</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Meeting Title / Date</label>
                 <input
                   value={noteDate}
                   onChange={(e) => setNoteDate(e.target.value)}
                   placeholder="Jan 4 Sync"
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Next Sync (optional)</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Next Sync (optional)</label>
                 <input
                   value={noteNextSync}
                   onChange={(e) => setNoteNextSync(e.target.value)}
                   placeholder="Jan 11, 16:00 UTC"
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Notes</label>
+              <label className="block text-xs font-medium text-[#45575f] mb-1">Notes</label>
               <textarea
                 autoFocus
                 required
@@ -1508,20 +1508,20 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                 value={noteSummary}
                 onChange={(e) => setNoteSummary(e.target.value)}
                 placeholder="Key feedback, action items, or mentor suggestions..."
-                className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none resize-none"
+                className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none resize-none"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowNoteModal(false)}
-                className="rounded-lg border border-[#e6d2dc] px-4 py-2 text-xs font-semibold text-[#5c3c4b] hover:bg-[#faf1f5] cursor-pointer"
+                className="rounded-lg border border-[#d7d1c7] px-4 py-2 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#c93b78] px-4 py-2 text-xs font-semibold text-white hover:bg-[#a3265d] cursor-pointer"
+                className="rounded-lg bg-[#4b6b59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3b5547] cursor-pointer"
               >
                 Save Note
               </button>
@@ -1538,16 +1538,16 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
           aria-modal="true"
           aria-label="Proposal Draft Editor"
         >
-          <div className="w-full max-w-3xl rounded-2xl bg-white border border-[#ecdde5] shadow-xl flex flex-col max-h-[88vh]">
-            <div className="flex items-center justify-between gap-4 border-b border-[#f2e5eb] px-5 py-4">
+          <div className="w-full max-w-3xl rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] shadow-xl flex flex-col max-h-[88vh]">
+            <div className="flex items-center justify-between gap-4 border-b border-[#e6e1d8] px-5 py-4">
               <div className="min-w-0 flex-1">
                 <input
                   value={org.proposalTitle}
                   onChange={(e) => onUpdate({ ...org, proposalTitle: e.target.value })}
                   aria-label="Proposal title"
-                  className="w-full text-lg font-bold text-[#23151c] bg-transparent focus:outline-none"
+                  className="w-full text-lg font-bold text-[#243238] bg-transparent focus:outline-none"
                 />
-                <div className="text-xs text-[#705662] tabular-nums mt-0.5">
+                <div className="text-xs text-[#56656c] tabular-nums mt-0.5">
                   {org.name} · {wordCount.toLocaleString()} words · Auto-saved locally
                 </div>
               </div>
@@ -1555,7 +1555,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                 <button
                   type="button"
                   onClick={handleExportMarkdown}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#e6d2dc] px-3 py-1.5 text-xs font-semibold text-[#23151c] hover:bg-[#faf1f5] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d1c7] px-3 py-1.5 text-xs font-semibold text-[#243238] hover:bg-[#eae7e0] cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Download .md
@@ -1564,7 +1564,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                   type="button"
                   onClick={() => setShowProposalModal(false)}
                   aria-label="Close editor"
-                  className="rounded-lg p-1.5 text-[#705662] hover:bg-[#faf1f5] hover:text-[#23151c] cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#56656c] hover:bg-[#eae7e0] hover:text-[#243238] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1576,7 +1576,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                 value={org.proposalDraft}
                 onChange={(e) => onUpdate({ ...org, proposalDraft: e.target.value })}
                 placeholder="Write your GSoC proposal in Markdown..."
-                className="w-full h-[52vh] resize-none rounded-xl border border-[#ecdde5] bg-[#fdf9fb] p-4 font-mono text-sm leading-relaxed text-[#23151c] focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                className="w-full h-[52vh] resize-none rounded-xl border border-[#dfd9cf] bg-[#f9f7f3] p-4 font-mono text-sm leading-relaxed text-[#243238] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -1602,14 +1602,14 @@ const ModalShell: React.FC<ModalShellProps> = ({ title, onClose, children }) => 
       if (e.target === e.currentTarget) onClose();
     }}
   >
-    <div className="w-full max-w-lg rounded-2xl bg-white border border-[#ecdde5] shadow-xl p-5">
+    <div className="w-full max-w-lg rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] shadow-xl p-5">
       <div className="flex items-center justify-between gap-4 mb-4">
-        <h3 className="text-base font-bold text-[#23151c]">{title}</h3>
+        <h3 className="text-base font-bold text-[#243238]">{title}</h3>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="rounded-lg p-1 text-[#705662] hover:bg-[#faf1f5] hover:text-[#23151c] cursor-pointer"
+          className="rounded-lg p-1 text-[#56656c] hover:bg-[#eae7e0] hover:text-[#243238] cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>

@@ -13,7 +13,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   percent,
   subtitle,
   centerLabel,
-  accentColor = '#f9a8d4',
+  accentColor = '#a9c7bf',
 }) => {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const radius = 32;
@@ -24,7 +24,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-between rounded-xl border border-white/20 bg-white/[0.1] px-3.5 py-3 backdrop-blur-sm min-w-[104px]">
-      <span className="text-[11px] font-medium text-rose-50/90 whitespace-nowrap mb-1.5">
+      <span className="text-[11px] font-medium text-[#f2eee7] whitespace-nowrap mb-1.5">
         {title}
       </span>
       <div className="relative flex items-center justify-center w-[68px] h-[68px]">
@@ -56,7 +56,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           {centerLabel ?? `${clamped}%`}
         </span>
       </div>
-      <span className="text-[11px] text-rose-100/85 mt-1.5 whitespace-nowrap tabular-nums">
+      <span className="text-[11px] text-[#dfe8e5] mt-1.5 whitespace-nowrap tabular-nums">
         {subtitle}
       </span>
     </div>

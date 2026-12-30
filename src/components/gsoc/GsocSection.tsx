@@ -20,7 +20,7 @@ interface GsocSectionProps {
   ownerEmail: string;
 }
 
-const FOLDER_COLORS = ['#ec5f9a', '#8b5cf6', '#e87c6c', '#d9468f', '#6366f1', '#b4537b'];
+const FOLDER_COLORS = ['#567a8a', '#4f736b', '#667f67', '#6c7c8c', '#8c8372', '#758b7e'];
 
 export const GsocSection: React.FC<GsocSectionProps> = ({
   orgs,
@@ -164,13 +164,13 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
       <HeroBanner>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-rose-200/90 mb-1">
+            <p className="text-xs font-medium text-[#e3ecee]/90 mb-1">
               GSoC 2027 Preparation
             </p>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Organisation Folders
             </h1>
-            <p className="text-sm text-rose-50/85 mt-1 max-w-xl">
+            <p className="text-sm text-[#f2eee7]/90 mt-1 max-w-xl">
               Open any folder to access its mailing list, setup checklist, issue tracker, mentors, and proposal draft.
             </p>
 
@@ -204,7 +204,7 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
               percent={Math.min(100, orgs.length * 25)}
               centerLabel={`${orgs.length}`}
               subtitle="Target orgs"
-              accentColor="#f472b6"
+              accentColor="#7f9e95"
             />
             <ProgressRing
               title="Overall Setup"
@@ -226,11 +226,11 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
       {/* Folder Shelf Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-[#23151c]">
+          <h2 className="flex items-center gap-2 text-base font-bold text-[#243238]">
             <FolderIconImg className="w-6 h-6" />
             My Target Organisations
           </h2>
-          <p className="text-xs text-[#705662]">
+          <p className="text-xs text-[#56656c]">
             Click a folder to open its workspace and mailing list details
           </p>
         </div>
@@ -243,24 +243,24 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter folders or mailing list..."
             aria-label="Filter organisation folders"
-            className="w-full rounded-lg border border-[#e6d2dc] bg-white pl-9 pr-3 py-2 text-xs text-[#23151c] placeholder:text-[#7a8b84] focus:border-[#c93b78] focus:outline-none"
+            className="w-full rounded-lg border border-[#d7d1c7] bg-white pl-9 pr-3 py-2 text-xs text-[#243238] placeholder:text-[#7a8b84] focus:border-[#4b6b59] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Folders Grid */}
       {orgs.length === 0 && (
-        <div className="rounded-2xl border border-[#ecdde5] bg-white p-6 text-center space-y-3">
-          <p className="text-sm font-semibold text-[#23151c]">
+        <div className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-6 text-center space-y-3">
+          <p className="text-sm font-semibold text-[#243238]">
             Your 2027 folder shelf is completely clean and ready.
           </p>
-          <p className="text-xs text-[#705662] max-w-md mx-auto">
+          <p className="text-xs text-[#56656c] max-w-md mx-auto">
             Add your own target organisations with their real mailing lists, GitHub repos, mentors, and proposals—or click below to start fresh.
           </p>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#c93b78] hover:bg-[#a3265d] px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#4b6b59] hover:bg-[#3b5547] px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
           >
             <FolderPlus className="w-4 h-4" />
             Create Your First Folder
@@ -277,13 +277,13 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
-          className="mt-2 flex h-[228px] w-full flex-col items-center justify-center gap-2 rounded-[26px] border-2 border-dashed border-[#d9c2cd] bg-white/70 hover:bg-white hover:border-[#c93b78] text-[#5c3c4b] hover:text-[#c93b78] transition-colors cursor-pointer"
+          className="mt-2 flex h-[228px] w-full flex-col items-center justify-center gap-2 rounded-[26px] border-2 border-dashed border-[#d9c2cd] bg-white/70 hover:bg-white hover:border-[#4b6b59] text-[#45575f] hover:text-[#4b6b59] transition-colors cursor-pointer"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#fce9f1] text-[#c93b78]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e5ede8] text-[#4b6b59]">
             <Plus className="w-5 h-5" />
           </span>
           <span className="text-sm font-semibold">New Organisation Folder</span>
-          <span className="text-xs text-[#7a616d]">Mailing list, checklist, PRs &amp; proposal</span>
+          <span className="text-xs text-[#5f6f76]">Mailing list, checklist, PRs &amp; proposal</span>
         </button>
       </div>
 
@@ -298,14 +298,14 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
             if (e.target === e.currentTarget) setShowAddModal(false);
           }}
         >
-          <div className="w-full max-w-lg rounded-2xl bg-white border border-[#ecdde5] shadow-xl p-5">
+          <div className="w-full max-w-lg rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] shadow-xl p-5">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-[#23151c]">Create Organisation Folder</h3>
+              <h3 className="text-base font-bold text-[#243238]">Create Organisation Folder</h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
                 aria-label="Close modal"
-                className="rounded-lg p-1 text-[#705662] hover:bg-[#faf1f5] cursor-pointer"
+                className="rounded-lg p-1 text-[#56656c] hover:bg-[#eae7e0] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -313,22 +313,22 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
             <form onSubmit={handleAddSubmit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Organisation Name</label>
+                  <label className="block text-xs font-medium text-[#45575f] mb-1">Organisation Name</label>
                   <input
                     autoFocus
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Kubernetes"
-                    className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                    className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Priority</label>
+                  <label className="block text-xs font-medium text-[#45575f] mb-1">Priority</label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as Priority)}
-                    className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                    className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                   >
                     <option value="High">High</option>
                     <option value="Medium">Medium</option>
@@ -337,56 +337,56 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Tagline / Description</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Tagline / Description</label>
                 <input
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value)}
                   placeholder="Cloud-native container orchestration"
-                  className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Mailing List Address</label>
+                  <label className="block text-xs font-medium text-[#45575f] mb-1">Mailing List Address</label>
                   <input
                     value={mailingList}
                     onChange={(e) => setMailingList(e.target.value)}
                     placeholder="dev@org.example.org"
-                    className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs font-mono focus:border-[#c93b78] focus:outline-none"
+                    className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs font-mono focus:border-[#4b6b59] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Mailing Archive URL</label>
+                  <label className="block text-xs font-medium text-[#45575f] mb-1">Mailing Archive URL</label>
                   <input
                     value={mailingUrl}
                     onChange={(e) => setMailingUrl(e.target.value)}
                     placeholder="https://groups.google.com/..."
-                    className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs focus:border-[#c93b78] focus:outline-none"
+                    className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs focus:border-[#4b6b59] focus:outline-none"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-[#5c3c4b] mb-1">Tech Stack</label>
+                  <label className="block text-xs font-medium text-[#45575f] mb-1">Tech Stack</label>
                   <input
                     value={tech}
                     onChange={(e) => setTech(e.target.value)}
                     placeholder="Go, Python, Kubernetes"
-                    className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-sm focus:border-[#c93b78] focus:outline-none"
+                    className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#5c3c4b] mb-1">GitHub Repo</label>
+                  <label className="block text-xs font-medium text-[#45575f] mb-1">GitHub Repo</label>
                   <input
                     value={githubRepo}
                     onChange={(e) => setGithubRepo(e.target.value)}
                     placeholder="org/repo"
-                    className="w-full rounded-lg border border-[#e6d2dc] px-3 py-2 text-xs font-mono focus:border-[#c93b78] focus:outline-none"
+                    className="w-full rounded-lg border border-[#d7d1c7] px-3 py-2 text-xs font-mono focus:border-[#4b6b59] focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5c3c4b] mb-1.5">Folder Color</label>
+                <label className="block text-xs font-medium text-[#45575f] mb-1.5">Folder Color</label>
                 <div className="flex items-center gap-2">
                   {FOLDER_COLORS.map((hex) => (
                     <button
@@ -395,7 +395,7 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
                       onClick={() => setColor(hex)}
                       aria-label={`Select color ${hex}`}
                       className={`h-7 w-7 rounded-full cursor-pointer transition-transform ${
-                        color === hex ? 'scale-110 ring-2 ring-offset-2 ring-[#23151c]' : 'opacity-80 hover:opacity-100'
+                        color === hex ? 'scale-110 ring-2 ring-offset-2 ring-[#243238]' : 'opacity-80 hover:opacity-100'
                       }`}
                       style={{ backgroundColor: hex }}
                     />
@@ -406,13 +406,13 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="rounded-lg border border-[#e6d2dc] px-4 py-2 text-xs font-semibold text-[#5c3c4b] hover:bg-[#faf1f5] cursor-pointer"
+                  className="rounded-lg border border-[#d7d1c7] px-4 py-2 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#c93b78] px-4 py-2 text-xs font-semibold text-white hover:bg-[#a3265d] cursor-pointer"
+                  className="rounded-lg bg-[#4b6b59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3b5547] cursor-pointer"
                 >
                   Create & Open Folder
                 </button>

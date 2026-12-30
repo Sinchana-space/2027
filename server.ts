@@ -7,8 +7,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
-const isProd = process.env.NODE_ENV === 'production';
+const PORT = Number(process.env['PORT']) || 3000;
+const isProd = process.env['NODE_ENV'] === 'production';
 
 // Strict username validation to prevent invalid input or query manipulation
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{1,40}$/;
@@ -410,7 +410,7 @@ async function start() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.get(/.*/, (_req, res) => {
       const indexHtml = path.join(distDir, 'index.html');
       if (fs.existsSync(indexHtml)) {
         res.sendFile(indexHtml);

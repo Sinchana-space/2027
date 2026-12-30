@@ -375,7 +375,7 @@ export default function App() {
   }, [state]);
 
   return (
-    <div className="min-h-screen bg-[#f5edf1] text-[#23151c]">
+    <div className="min-h-screen bg-[#f4f1ec] text-[#243238]">
       <div className="max-w-[1440px] mx-auto p-3 sm:p-4 flex flex-col md:flex-row gap-4 min-h-screen">
         <Sidebar
           activePage={route.page}

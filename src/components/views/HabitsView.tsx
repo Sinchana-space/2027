@@ -92,13 +92,13 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
       <HeroBanner>
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2">
-            <p className="text-xs font-medium text-rose-200/80 uppercase tracking-[0.08em]">
+            <p className="text-xs font-medium text-[#e3ecee]/85 uppercase tracking-[0.08em]">
               Daily Routine &amp; Consistency
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Habits Tracker
             </h1>
-            <p className="text-sm text-rose-100/80 max-w-xl">
+            <p className="text-sm text-[#f2eee7]/85 max-w-xl">
               Check off morning, afternoon, and evening anchors across the week to build momentum without burnout.
             </p>
           </div>
@@ -127,14 +127,14 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
       </HeroBanner>
 
       {/* Weekly Habit Grid */}
-      <section className="rounded-2xl border border-[#ecdde5] bg-white p-5">
+      <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
-            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#23151c]">
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#243238]">
               <HabitsIconImg className="w-6 h-6" />
               Weekly Anchor Grid
             </h2>
-            <p className="text-xs text-[#7a616d]">
+            <p className="text-xs text-[#5f6f76]">
               Click any day cell to toggle completion. Today is highlighted ({DAY_LABELS[todayIdx]}).
             </p>
           </div>
@@ -144,12 +144,12 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Add habit..."
-              className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1.5 text-sm text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:bg-white focus:outline-none w-44"
+              className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-1.5 text-sm text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:bg-white focus:outline-none w-44"
             />
             <select
               value={section}
               onChange={(e) => setSection(e.target.value as HabitItem['s'])}
-              className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1.5 text-sm text-[#23151c] focus:border-[#c93b78] focus:outline-none"
+              className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-sm text-[#243238] focus:border-[#4b6b59] focus:outline-none"
             >
               {SECTIONS.map((sec) => (
                 <option key={sec} value={sec}>
@@ -159,7 +159,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
             </select>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#c93b78] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#ad2d65] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4b6b59] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#405c4d] transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Add
@@ -170,18 +170,18 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse">
             <thead>
-              <tr className="border-b border-[#f1e3ea] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7a616d]">
+              <tr className="border-b border-[#e4e0d7] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5f6f76]">
                 <th className="py-2.5 pr-4 text-left">Habit</th>
                 {DAY_LABELS.map((day, idx) => (
                   <th
                     key={day}
                     className={`py-2.5 px-2 text-center w-14 ${
-                      idx === todayIdx ? 'text-[#c93b78]' : ''
+                      idx === todayIdx ? 'text-[#4b6b59]' : ''
                     }`}
                   >
                     <span
                       className={`inline-flex items-center justify-center rounded-md px-2 py-0.5 ${
-                        idx === todayIdx ? 'bg-[#fce9f1] text-[#c93b78]' : ''
+                        idx === todayIdx ? 'bg-[#e5ede8] text-[#4b6b59]' : ''
                       }`}
                     >
                       {day}
@@ -214,9 +214,9 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
                       return (
                         <tr
                           key={`${habit.n}-${index}`}
-                          className="border-b border-[#f7edf2] last:border-b-0 hover:bg-[#fcf7f9] transition-colors group"
+                          className="border-b border-[#eceae3] last:border-b-0 hover:bg-[#f7f5f0] transition-colors group"
                         >
-                          <td className="py-2.5 pr-4 text-sm font-medium text-[#23151c]">
+                          <td className="py-2.5 pr-4 text-sm font-medium text-[#243238]">
                             {habit.n}
                           </td>
                           {DAY_LABELS.map((day, dayIdx) => {
@@ -229,9 +229,9 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
                                   aria-label={`Toggle ${habit.n} on ${day}`}
                                   className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                                     checked
-                                      ? 'border-[#c93b78] bg-[#c93b78] text-white'
+                                      ? 'border-[#4b6b59] bg-[#4b6b59] text-white'
                                       : dayIdx === todayIdx
-                                      ? 'border-[#df9ab8] bg-[#fdf2f7] text-transparent hover:border-[#c93b78]'
+                                      ? 'border-[#df9ab8] bg-[#fdf2f7] text-transparent hover:border-[#4b6b59]'
                                       : 'border-[#e8d6df] bg-white text-transparent hover:border-[#df9ab8]'
                                   }`}
                                 >
@@ -244,8 +244,8 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
                             <span
                               className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
                                 streak >= 3
-                                  ? 'bg-[#fce9f1] text-[#9d2559]'
-                                  : 'bg-[#f7edf2] text-[#715663]'
+                                  ? 'bg-[#e5ede8] text-[#364f42]'
+                                  : 'bg-[#eceae3] text-[#56656c]'
                               }`}
                             >
                               <Flame className="w-3.5 h-3.5" />
@@ -257,7 +257,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
                               type="button"
                               onClick={() => deleteHabit(index)}
                               aria-label={`Remove ${habit.n}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#a08994] hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#7c8a90] hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -271,7 +271,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
             </tbody>
           </table>
           {state.hb.length === 0 && (
-            <div className="py-10 text-center text-sm text-[#7a616d]">
+            <div className="py-10 text-center text-sm text-[#5f6f76]">
               No habits yet. Add your first daily anchor above.
             </div>
           )}
@@ -279,17 +279,17 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
       </section>
 
       {/* Daily Completion Bars */}
-      <section className="rounded-2xl border border-[#ecdde5] bg-white p-5">
+      <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-display text-base font-semibold text-[#23151c]">
+            <h2 className="font-display text-base font-semibold text-[#243238]">
               Daily Completion Rhythm
             </h2>
-            <p className="text-xs text-[#7a616d]">
+            <p className="text-xs text-[#5f6f76]">
               Habits completed per day across the current week
             </p>
           </div>
-          <span className="text-xs font-medium text-[#c93b78] bg-[#fce9f1] px-2.5 py-1 rounded-md tabular-nums">
+          <span className="text-xs font-medium text-[#4b6b59] bg-[#e5ede8] px-2.5 py-1 rounded-md tabular-nums">
             {stats.weekPct}% weekly average
           </span>
         </div>
@@ -300,20 +300,20 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
             const isToday = idx === todayIdx;
             return (
               <div key={day} className="flex flex-col items-center gap-2 h-full">
-                <div className="text-[11px] font-medium text-[#715663] tabular-nums">
+                <div className="text-[11px] font-medium text-[#56656c] tabular-nums">
                   {pct}%
                 </div>
-                <div className="w-full flex-1 rounded-lg bg-[#f7edf2] flex items-end overflow-hidden">
+                <div className="w-full flex-1 rounded-lg bg-[#eceae3] flex items-end overflow-hidden">
                   <div
                     className={`w-full rounded-t-lg transition-all duration-300 ${
-                      isToday ? 'bg-[#c93b78]' : 'bg-[#e38eb4]'
+                      isToday ? 'bg-[#4b6b59]' : 'bg-[#e38eb4]'
                     }`}
                     style={{ height: `${Math.max(pct, count > 0 ? 8 : 0)}%` }}
                   />
                 </div>
                 <span
                   className={`text-xs font-medium ${
-                    isToday ? 'text-[#c93b78]' : 'text-[#7a616d]'
+                    isToday ? 'text-[#4b6b59]' : 'text-[#5f6f76]'
                   }`}
                 >
                   {day}

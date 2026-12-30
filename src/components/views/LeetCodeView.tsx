@@ -342,7 +342,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
       <HeroBanner>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-rose-200/95">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#e3ecee]/95">
               <span>DSA Practice</span>
               <span aria-hidden="true">·</span>
               <a
@@ -361,7 +361,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
               </span>
               LeetCode Tracker
             </h1>
-            <p className="text-sm text-rose-50/85 mt-1.5 max-w-xl">
+            <p className="text-sm text-[#f2eee7]/90 mt-1.5 max-w-xl">
               Live stats synced from your public LeetCode profile — pick a single question, run a short sprint timer, and flag tricky ones for later.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -387,7 +387,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                   setTimerNotice(null);
                   setRunning((r) => !r);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-pink-400/30 bg-rose-500/25 hover:bg-rose-500/35 px-3 py-2 text-xs font-medium text-white whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#c5d7dc]/40 bg-[#7fa1ab]/30 hover:bg-[#7fa1ab]/40 px-3 py-2 text-xs font-medium text-white whitespace-nowrap cursor-pointer"
               >
                 {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                 {running ? 'Pause sprint' : `Start ${presetMins}m sprint`}
@@ -409,7 +409,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
               title="Today Goal"
               percent={dailyGoal > 0 ? (solvedToday / dailyGoal) * 100 : 0}
               subtitle={`${solvedToday}/${dailyGoal} solved`}
-              accentColor="#f9a8d4"
+              accentColor="#a3bfb6"
             />
             <ProgressRing
               title="Live Solved"
@@ -442,7 +442,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
       </HeroBanner>
 
       {/* Connected Public LeetCode Profile */}
-      <section className="rounded-2xl bg-white border border-[#ecdde5] p-5">
+      <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-center gap-3.5 min-w-0">
             {profile?.avatarUrl && !avatarBroken ? (
@@ -451,29 +451,29 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 alt={profile.realName || activeUsername}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarBroken(true)}
-                className="h-12 w-12 rounded-xl object-cover border border-[#ecdde5] shrink-0"
+                className="h-12 w-12 rounded-xl object-cover border border-[#dfd9cf] shrink-0"
               />
             ) : (
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#fce9f1] text-sm font-bold text-[#a3265d]">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e5ede8] text-sm font-bold text-[#3b5547]">
                 {activeUsername.slice(0, 2).toUpperCase()}
               </span>
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-bold text-[#23151c] truncate">
+                <h2 className="text-sm font-bold text-[#243238] truncate">
                   {profile?.realName || activeUsername}
                 </h2>
                 <a
                   href={`https://leetcode.com/u/${encodeURIComponent(activeUsername)}/`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-medium text-[#c93b78] hover:underline inline-flex items-center gap-1"
+                  className="text-xs font-medium text-[#4b6b59] hover:underline inline-flex items-center gap-1"
                 >
                   @{activeUsername}
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#705662] mt-0.5 tabular-nums">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#56656c] mt-0.5 tabular-nums">
                 {profile ? (
                   <>
                     <span>{profile.streak} day streak</span>
@@ -511,11 +511,11 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                   onChange={(e) => setHandleDraft(e.target.value)}
                   placeholder="LeetCode username"
                   aria-label="LeetCode username"
-                  className="w-40 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                  className="w-40 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                 >
                   Save
                 </button>
@@ -525,7 +525,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                     setHandleDraft(activeUsername);
                     setEditingHandle(false);
                   }}
-                  className="rounded-lg border border-[#e6d2dc] px-2.5 py-1.5 text-xs text-[#5c3c4b] cursor-pointer"
+                  className="rounded-lg border border-[#d7d1c7] px-2.5 py-1.5 text-xs text-[#45575f] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -535,7 +535,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 <button
                   type="button"
                   onClick={() => setEditingHandle(true)}
-                  className="rounded-lg border border-[#e6d2dc] bg-white hover:bg-[#faf1f5] px-3 py-1.5 text-xs font-medium text-[#5c3c4b] whitespace-nowrap cursor-pointer"
+                  className="rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] px-3 py-1.5 text-xs font-medium text-[#45575f] whitespace-nowrap cursor-pointer"
                 >
                   Change handle
                 </button>
@@ -543,7 +543,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                   type="button"
                   onClick={() => void fetchLiveProfile(activeUsername)}
                   disabled={profileLoading}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#fce9f1] hover:bg-[#f7d4e4] disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-[#a3265d] whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#e5ede8] hover:bg-[#d6e4e0] disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-[#3b5547] whitespace-nowrap cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${profileLoading ? 'animate-spin' : ''}`} />
                   Refresh
@@ -560,12 +560,12 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
         )}
 
         {profile && (
-          <div className="mt-4 pt-4 border-t border-[#f5edf1] grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="mt-4 pt-4 border-t border-[#efece5] grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Difficulty counts */}
             <div className="lg:col-span-6 space-y-2.5">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs font-bold text-[#23151c]">Solved on LeetCode</span>
-                <span className="text-xs text-[#705662] tabular-nums">
+                <span className="text-xs font-bold text-[#243238]">Solved on LeetCode</span>
+                <span className="text-xs text-[#56656c] tabular-nums">
                   {profile.solved.all} / {profile.totals.all} total
                 </span>
               </div>
@@ -580,7 +580,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                     <div key={tier.label} className="space-y-1">
                       <div className="flex items-baseline justify-between text-xs">
                         <span className={`font-semibold ${tier.text}`}>{tier.label}</span>
-                        <span className="tabular-nums font-bold text-[#23151c]">{tier.count}</span>
+                        <span className="tabular-nums font-bold text-[#243238]">{tier.count}</span>
                       </div>
                       <div className="h-1.5 rounded-full bg-[#f5e7ee] overflow-hidden">
                         <div
@@ -588,7 +588,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                           style={{ width: `${tier.count > 0 ? Math.max(4, pct) : 0}%` }}
                         />
                       </div>
-                      <div className="text-[11px] text-[#705662] tabular-nums">
+                      <div className="text-[11px] text-[#56656c] tabular-nums">
                         of {tier.total}
                       </div>
                     </div>
@@ -596,9 +596,9 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 })}
               </div>
               {profile.topics.length > 0 && (
-                <p className="pt-1 text-xs text-[#705662]">
+                <p className="pt-1 text-xs text-[#56656c]">
                   Top topics:{' '}
-                  <span className="text-[#23151c]">
+                  <span className="text-[#243238]">
                     {profile.topics.map((t) => `${t.name} (${t.count})`).join(' · ')}
                   </span>
                 </p>
@@ -608,15 +608,15 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
             {/* Recent Accepted Submissions */}
             <div className="lg:col-span-6 space-y-2">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs font-bold text-[#23151c]">Recent Accepted</span>
-                <span className="text-[11px] text-[#705662]">Import straight into your log</span>
+                <span className="text-xs font-bold text-[#243238]">Recent Accepted</span>
+                <span className="text-[11px] text-[#56656c]">Import straight into your log</span>
               </div>
               {profile.recentAccepted.length === 0 ? (
-                <p className="text-xs text-[#705662] py-2">
+                <p className="text-xs text-[#56656c] py-2">
                   No recent accepted submissions yet.
                 </p>
               ) : (
-                <div className="divide-y divide-[#f8f1f4]">
+                <div className="divide-y divide-[#ece9e2]">
                   {profile.recentAccepted.slice(0, 4).map((item) => {
                     const alreadyLogged = state.leetcode.some(
                       (p) => p.title.toLowerCase() === item.title.toLowerCase()
@@ -631,11 +631,11 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                             href={safeUrl(item.url)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-medium text-[#23151c] hover:text-[#c93b78] truncate"
+                            className="font-medium text-[#243238] hover:text-[#4b6b59] truncate"
                           >
                             {item.title}
                           </a>
-                          <span className="text-[#9a828d] tabular-nums shrink-0">
+                          <span className="text-[#77858b] tabular-nums shrink-0">
                             · {item.date}
                           </span>
                         </div>
@@ -645,8 +645,8 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                           onClick={() => handleImportRecent(item)}
                           className={`rounded-md px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                             alreadyLogged
-                              ? 'text-[#8c737f] bg-[#f8f1f4] cursor-default'
-                              : 'text-[#a3265d] bg-[#fce9f1] hover:bg-[#f7d4e4]'
+                              ? 'text-[#6d7b81] bg-[#ece9e2] cursor-default'
+                              : 'text-[#3b5547] bg-[#e5ede8] hover:bg-[#d6e4e0]'
                           }`}
                         >
                           {alreadyLogged ? 'In log' : '+ Add to log'}
@@ -663,11 +663,11 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
 
       {/* ADHD Focus Duo: Single Problem Spotlight + Calm Sprint Timer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <section className="lg:col-span-7 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col justify-between">
+        <section className="lg:col-span-7 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm font-bold text-[#23151c]">Just One Right Now</h2>
-              <p className="text-xs text-[#705662]">
+              <h2 className="text-sm font-bold text-[#243238]">Just One Right Now</h2>
+              <p className="text-xs text-[#56656c]">
                 Hide the list noise and finish this single question first.
               </p>
             </div>
@@ -675,7 +675,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
               type="button"
               onClick={handleShuffleSpotlight}
               disabled={problems.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e6d2dc] bg-[#fdf9fb] hover:bg-[#fce9f1] disabled:opacity-40 px-3 py-1.5 text-xs font-semibold text-[#a3265d] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d1c7] bg-[#f9f7f3] hover:bg-[#e5ede8] disabled:opacity-40 px-3 py-1.5 text-xs font-semibold text-[#3b5547] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Shuffle className="w-3.5 h-3.5" />
               Shuffle
@@ -683,10 +683,10 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
           </div>
 
           {activeSpotlight ? (
-            <div className="rounded-xl bg-[#fdf7fa] border border-[#f2e2ea] p-4 flex flex-col gap-3">
+            <div className="rounded-xl bg-[#fdf7fa] border border-[#e3dfd6] p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#705662]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#56656c]">
                     <span className={`font-semibold ${DIFFICULTY_TEXT[activeSpotlight.difficulty]}`}>
                       {activeSpotlight.difficulty}
                     </span>
@@ -701,11 +701,11 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                       </>
                     )}
                   </div>
-                  <h3 className="text-base font-bold text-[#23151c] mt-1">
+                  <h3 className="text-base font-bold text-[#243238] mt-1">
                     {activeSpotlight.title}
                   </h3>
                   {activeSpotlight.notes && (
-                    <p className="text-xs text-[#5c3c4b] mt-1.5 leading-relaxed">
+                    <p className="text-xs text-[#45575f] mt-1.5 leading-relaxed">
                       {activeSpotlight.notes}
                     </p>
                   )}
@@ -715,7 +715,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                     href={safeUrl(activeSpotlight.url)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#e6d2dc] bg-white hover:bg-[#fce9f1] px-2.5 py-1.5 text-xs font-semibold text-[#a3265d] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] px-2.5 py-1.5 text-xs font-semibold text-[#3b5547] whitespace-nowrap shrink-0"
                   >
                     Open
                     <ExternalLink className="w-3 h-3" />
@@ -727,7 +727,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 <button
                   type="button"
                   onClick={() => markSolved(activeSpotlight)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-3.5 py-2 text-xs font-semibold text-white transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3.5 py-2 text-xs font-semibold text-white transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                   Mark Solved
@@ -735,32 +735,32 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 <button
                   type="button"
                   onClick={() => markRevisit(activeSpotlight)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#e6d2dc] bg-white hover:bg-[#faf1f5] px-3.5 py-2 text-xs font-semibold text-[#5c3c4b] transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] px-3.5 py-2 text-xs font-semibold text-[#45575f] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   Revisit in 3 days
                 </button>
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-[#dfc4d1] bg-[#fdf9fb] px-4 py-7 text-center">
-              <p className="text-xs font-semibold text-[#5c3c4b]">Your focus slot is clear</p>
-              <p className="text-xs text-[#705662] mt-1">
+            <div className="rounded-xl border border-dashed border-[#dfc4d1] bg-[#f9f7f3] px-4 py-7 text-center">
+              <p className="text-xs font-semibold text-[#45575f]">Your focus slot is clear</p>
+              <p className="text-xs text-[#56656c] mt-1">
                 Log a problem below and it will appear right here when you are ready to practice.
               </p>
             </div>
           )}
         </section>
 
-        <section className="lg:col-span-5 rounded-2xl bg-white border border-[#ecdde5] p-5 flex flex-col justify-between">
+        <section className="lg:col-span-5 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#23151c]">
-                <Clock className="w-4 h-4 text-[#c93b78]" />
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#243238]">
+                <Clock className="w-4 h-4 text-[#4b6b59]" />
                 Focus Sprint Timer
               </h2>
-              <p className="text-xs text-[#705662]">Short timeboxes keep momentum gentle.</p>
+              <p className="text-xs text-[#56656c]">Short timeboxes keep momentum gentle.</p>
             </div>
-            <div className="flex items-center gap-1 text-xs text-[#705662]">
+            <div className="flex items-center gap-1 text-xs text-[#56656c]">
               <span>Daily goal</span>
               <button
                 type="button"
@@ -771,11 +771,11 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                   }))
                 }
                 aria-label="Decrease daily goal"
-                className="h-6 w-6 rounded border border-[#e6d2dc] hover:bg-[#faf1f5] text-[#23151c] cursor-pointer"
+                className="h-6 w-6 rounded border border-[#d7d1c7] hover:bg-[#eae7e0] text-[#243238] cursor-pointer"
               >
                 −
               </button>
-              <span className="w-4 text-center font-semibold text-[#23151c] tabular-nums">
+              <span className="w-4 text-center font-semibold text-[#243238] tabular-nums">
                 {dailyGoal}
               </span>
               <button
@@ -787,7 +787,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                   }))
                 }
                 aria-label="Increase daily goal"
-                className="h-6 w-6 rounded border border-[#e6d2dc] hover:bg-[#faf1f5] text-[#23151c] cursor-pointer"
+                className="h-6 w-6 rounded border border-[#d7d1c7] hover:bg-[#eae7e0] text-[#243238] cursor-pointer"
               >
                 +
               </button>
@@ -795,10 +795,10 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
           </div>
 
           <div className="my-4 flex items-center justify-between gap-4">
-            <div className="font-mono text-4xl font-bold tracking-tight text-[#23151c] tabular-nums">
+            <div className="font-mono text-4xl font-bold tracking-tight text-[#243238] tabular-nums">
               {formatClock(secondsLeft)}
             </div>
-            <div className="flex items-center gap-1 p-1 bg-[#f8f1f4] rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-[#ece9e2] rounded-lg">
               {[15, 25, 45].map((mins) => (
                 <button
                   key={mins}
@@ -806,8 +806,8 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                   onClick={() => applyPreset(mins)}
                   className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
                     presetMins === mins
-                      ? 'bg-white text-[#a3265d] shadow-xs'
-                      : 'text-[#705662] hover:text-[#23151c]'
+                      ? 'bg-white text-[#3b5547] shadow-xs'
+                      : 'text-[#56656c] hover:text-[#243238]'
                   }`}
                 >
                   {mins}m
@@ -824,7 +824,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 if (secondsLeft === 0) setSecondsLeft(presetMins * 60);
                 setRunning((r) => !r);
               }}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#23151c] hover:bg-[#3a222e] py-2 px-4 text-xs font-semibold text-white transition-colors cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#243238] hover:bg-[#354850] py-2 px-4 text-xs font-semibold text-white transition-colors cursor-pointer"
             >
               {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               {running ? 'Pause' : 'Start Timer'}
@@ -833,20 +833,20 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
               type="button"
               onClick={() => applyPreset(presetMins)}
               aria-label="Reset timer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#e6d2dc] bg-white hover:bg-[#faf1f5] py-2 px-3.5 text-xs font-semibold text-[#5c3c4b] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] py-2 px-3.5 text-xs font-semibold text-[#45575f] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset
             </button>
           </div>
           {timerNotice && (
-            <p className="mt-2.5 text-xs font-medium text-[#a3265d]">{timerNotice}</p>
+            <p className="mt-2.5 text-xs font-medium text-[#3b5547]">{timerNotice}</p>
           )}
         </section>
       </div>
 
       {/* Zero-Friction Quick Add */}
-      <section className="rounded-2xl bg-white border border-[#ecdde5] p-5">
+      <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5">
         <form onSubmit={handleAddProblem} className="space-y-3">
           <div className="flex flex-col md:flex-row gap-2">
             <input
@@ -854,13 +854,13 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Problem name or number (e.g. 1. Two Sum)..."
-              className="flex-1 min-w-0 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-xs text-[#23151c] focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="flex-1 min-w-0 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-2 text-xs text-[#243238] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <select
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as LeetCodeDifficulty)}
               aria-label="Difficulty"
-              className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-xs font-medium text-[#23151c] focus:border-[#c93b78] focus:outline-none"
+              className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-2 text-xs font-medium text-[#243238] focus:border-[#4b6b59] focus:outline-none"
             >
               {DIFFICULTIES.map((d) => (
                 <option key={d} value={d}>
@@ -873,25 +873,25 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
               onChange={(e) => setTopic(e.target.value)}
               placeholder="Topic"
               aria-label="Topic"
-              className="md:w-36 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-xs text-[#23151c] focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="md:w-36 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-2 text-xs text-[#243238] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <button
               type="button"
               onClick={() => setShowAddMore((s) => !s)}
-              className="rounded-lg border border-[#e6d2dc] bg-white hover:bg-[#faf1f5] px-3 py-2 text-xs font-medium text-[#5c3c4b] whitespace-nowrap cursor-pointer"
+              className="rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] px-3 py-2 text-xs font-medium text-[#45575f] whitespace-nowrap cursor-pointer"
             >
               {showAddMore ? 'Less' : 'More details'}
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+              className="rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
             >
               Add Problem
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-[#705662] mr-1">Topic jump:</span>
+            <span className="text-[11px] text-[#56656c] mr-1">Topic jump:</span>
             {TOPICS.slice(0, 8).map((t) => (
               <button
                 key={t}
@@ -899,8 +899,8 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 onClick={() => setTopic(t)}
                 className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   topic === t
-                    ? 'bg-[#fce9f1] text-[#a3265d] font-semibold'
-                    : 'text-[#705662] hover:bg-[#f8f1f4] hover:text-[#23151c]'
+                    ? 'bg-[#e5ede8] text-[#3b5547] font-semibold'
+                    : 'text-[#56656c] hover:bg-[#ece9e2] hover:text-[#243238]'
                 }`}
               >
                 {t}
@@ -909,12 +909,12 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
           </div>
 
           {showAddMore && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-[#f5edf1]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-[#efece5]">
               <input
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="LeetCode link (https://...)"
-                className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-2 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
               />
               <input
                 type="number"
@@ -922,13 +922,13 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 value={minutes}
                 onChange={(e) => setMinutes(e.target.value)}
                 placeholder="Target minutes (e.g. 20)"
-                className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-2 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
               />
               <input
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Pattern hint or takeaway"
-                className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-2 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
               />
             </div>
           )}
@@ -937,9 +937,9 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
 
       {/* Main List + Topic Breakdown */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        <section className="xl:col-span-8 rounded-2xl bg-white border border-[#ecdde5] p-5">
+        <section className="xl:col-span-8 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-            <div className="flex items-center gap-1 p-1 bg-[#f8f1f4] rounded-lg overflow-x-auto">
+            <div className="flex items-center gap-1 p-1 bg-[#ece9e2] rounded-lg overflow-x-auto">
               {STATUS_TABS.map((tab) => (
                 <button
                   key={tab}
@@ -947,8 +947,8 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                   onClick={() => setStatusFilter(tab)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     statusFilter === tab
-                      ? 'bg-white text-[#23151c] font-semibold shadow-xs'
-                      : 'text-[#705662] hover:text-[#23151c]'
+                      ? 'bg-white text-[#243238] font-semibold shadow-xs'
+                      : 'text-[#56656c] hover:text-[#243238]'
                   }`}
                 >
                   {tab}
@@ -958,19 +958,19 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
 
             <div className="flex items-center gap-2">
               <div className="relative flex-1 sm:w-44">
-                <Search className="w-3.5 h-3.5 text-[#9a828d] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#77858b] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search problems..."
-                  className="w-full rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] pl-8 pr-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] pl-8 pr-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
                 />
               </div>
               <select
                 value={diffFilter}
                 onChange={(e) => setDiffFilter(e.target.value as 'All' | LeetCodeDifficulty)}
                 aria-label="Filter by difficulty"
-                className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-2.5 py-1.5 text-xs text-[#23151c] focus:border-[#c93b78] focus:outline-none"
+                className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs text-[#243238] focus:border-[#4b6b59] focus:outline-none"
               >
                 <option value="All">All levels</option>
                 {DIFFICULTIES.map((d) => (
@@ -984,12 +984,12 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
 
           {filteredProblems.length === 0 ? (
             <div className="py-12 text-center">
-              <p className="text-sm font-semibold text-[#5c3c4b]">
+              <p className="text-sm font-semibold text-[#45575f]">
                 {problems.length === 0
                   ? 'No problems logged yet'
                   : 'No problems match this filter'}
               </p>
-              <p className="text-xs text-[#705662] mt-1">
+              <p className="text-xs text-[#56656c] mt-1">
                 {problems.length === 0
                   ? 'Add your first problem above to start building your 2027 streak.'
                   : 'Try switching tabs or clearing your search.'}
@@ -998,14 +998,14 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 <button
                   type="button"
                   onClick={() => titleInputRef.current?.focus()}
-                  className="mt-4 rounded-lg bg-[#c93b78] hover:bg-[#a3265d] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="mt-4 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Log First Problem
                 </button>
               )}
             </div>
           ) : (
-            <div className="divide-y divide-[#f5edf1]">
+            <div className="divide-y divide-[#efece5]">
               {filteredProblems.map((p) => {
                 const isExpanded = expandedId === p.id;
                 const isSolved = p.status === 'Solved';
@@ -1018,12 +1018,12 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                         title="Click to cycle status"
                         className={`mt-0.5 sm:mt-0 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer ${
                           isSolved
-                            ? 'bg-[#c93b78] border-[#c93b78] text-white'
+                            ? 'bg-[#4b6b59] border-[#4b6b59] text-white'
                             : p.status === 'Revisit'
                             ? 'bg-amber-50 border-amber-400 text-amber-700'
                             : p.status === 'Attempted'
                             ? 'bg-violet-50 border-violet-300 text-violet-700'
-                            : 'border-[#d6bcc8] bg-white hover:border-[#c93b78]'
+                            : 'border-[#d6bcc8] bg-white hover:border-[#4b6b59]'
                         }`}
                       >
                         {isSolved ? <Check className="w-3 h-3 stroke-[3]" /> : null}
@@ -1033,7 +1033,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                         <div className="flex items-center gap-1.5">
                           <span
                             className={`text-sm font-medium truncate ${
-                              isSolved ? 'line-through text-[#8c737f]' : 'text-[#23151c]'
+                              isSolved ? 'line-through text-[#6d7b81]' : 'text-[#243238]'
                             }`}
                           >
                             {p.title}
@@ -1044,13 +1044,13 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`Open ${p.title}`}
-                              className="text-[#9a828d] hover:text-[#c93b78] shrink-0"
+                              className="text-[#77858b] hover:text-[#4b6b59] shrink-0"
                             >
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#705662] mt-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#56656c] mt-0.5">
                           <span className={`font-medium ${DIFFICULTY_TEXT[p.difficulty]}`}>
                             {p.difficulty}
                           </span>
@@ -1080,7 +1080,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                           <button
                             type="button"
                             onClick={() => setSpotlightId(p.id)}
-                            className="hidden sm:inline-flex rounded-md border border-[#e6d2dc] bg-white hover:bg-[#fce9f1] hover:text-[#a3265d] px-2.5 py-1 text-[11px] font-medium text-[#5c3c4b] whitespace-nowrap cursor-pointer"
+                            className="hidden sm:inline-flex rounded-md border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] hover:text-[#3b5547] px-2.5 py-1 text-[11px] font-medium text-[#45575f] whitespace-nowrap cursor-pointer"
                           >
                             Focus
                           </button>
@@ -1089,7 +1089,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                           type="button"
                           onClick={() => setExpandedId(isExpanded ? null : p.id)}
                           aria-label="Toggle notes"
-                          className="rounded-md p-1.5 text-[#705662] hover:bg-[#faf1f5] hover:text-[#23151c] cursor-pointer"
+                          className="rounded-md p-1.5 text-[#56656c] hover:bg-[#eae7e0] hover:text-[#243238] cursor-pointer"
                         >
                           {isExpanded ? (
                             <ChevronUp className="w-3.5 h-3.5" />
@@ -1101,7 +1101,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                           type="button"
                           onClick={() => deleteProblem(p.id)}
                           aria-label={`Delete ${p.title}`}
-                          className="rounded-md p-1.5 text-[#9a828d] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                          className="rounded-md p-1.5 text-[#77858b] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1109,9 +1109,9 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                     </div>
 
                     {isExpanded && (
-                      <div className="mt-3 ml-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl bg-[#fdf9fb] border border-[#f2e2ea] p-3">
+                      <div className="mt-3 ml-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl bg-[#f9f7f3] border border-[#e3dfd6] p-3">
                         <div className="sm:col-span-2">
-                          <label className="block text-[11px] font-medium text-[#705662] mb-1">
+                          <label className="block text-[11px] font-medium text-[#56656c] mb-1">
                             Pattern note / mistake to remember
                           </label>
                           <textarea
@@ -1119,11 +1119,11 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                             value={p.notes || ''}
                             onChange={(e) => updateProblem(p.id, { notes: e.target.value })}
                             placeholder="Write the key trick in 1–2 lines..."
-                            className="w-full resize-none rounded-lg border border-[#e6d2dc] bg-white px-2.5 py-1.5 text-xs text-[#23151c] focus:border-[#c93b78] focus:outline-none"
+                            className="w-full resize-none rounded-lg border border-[#d7d1c7] bg-white px-2.5 py-1.5 text-xs text-[#243238] focus:border-[#4b6b59] focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-medium text-[#705662] mb-1">
+                          <label className="block text-[11px] font-medium text-[#56656c] mb-1">
                             Status
                           </label>
                           <select
@@ -1141,7 +1141,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                                     : p.revisitAt,
                               });
                             }}
-                            className="w-full rounded-lg border border-[#e6d2dc] bg-white px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+                            className="w-full rounded-lg border border-[#d7d1c7] bg-white px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
                           >
                             <option value="Todo">Todo</option>
                             <option value="Attempted">Attempted</option>
@@ -1150,14 +1150,14 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] font-medium text-[#705662] mb-1">
+                          <label className="block text-[11px] font-medium text-[#56656c] mb-1">
                             Link
                           </label>
                           <input
                             value={p.url || ''}
                             onChange={(e) => updateProblem(p.id, { url: e.target.value })}
                             placeholder="https://leetcode.com/problems/..."
-                            className="w-full rounded-lg border border-[#e6d2dc] bg-white px-2.5 py-1.5 text-xs focus:border-[#c93b78] focus:outline-none"
+                            className="w-full rounded-lg border border-[#d7d1c7] bg-white px-2.5 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
                           />
                         </div>
                       </div>
@@ -1170,14 +1170,14 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
         </section>
 
         {/* Quiet Topic Progress Panel */}
-        <section className="xl:col-span-4 rounded-2xl bg-white border border-[#ecdde5] p-5">
-          <h2 className="text-sm font-bold text-[#23151c]">Topic Progress</h2>
-          <p className="text-xs text-[#705662] mt-0.5 mb-4">
+        <section className="xl:col-span-4 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5">
+          <h2 className="text-sm font-bold text-[#243238]">Topic Progress</h2>
+          <p className="text-xs text-[#56656c] mt-0.5 mb-4">
             Shows solved vs logged across your top patterns.
           </p>
 
           {topicBreakdown.length === 0 ? (
-            <p className="text-xs text-[#705662] py-6 text-center rounded-xl bg-[#fdf9fb] border border-dashed border-[#e5ced9]">
+            <p className="text-xs text-[#56656c] py-6 text-center rounded-xl bg-[#f9f7f3] border border-dashed border-[#e5ced9]">
               Progress bars appear automatically as you log questions.
             </p>
           ) : (
@@ -1187,14 +1187,14 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                 return (
                   <div key={name}>
                     <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-medium text-[#23151c]">{name}</span>
-                      <span className="tabular-nums text-[#705662]">
+                      <span className="font-medium text-[#243238]">{name}</span>
+                      <span className="tabular-nums text-[#56656c]">
                         {counts.solved}/{counts.total} · {pct}%
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-[#f5e7ee] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#c93b78] transition-transform origin-left duration-200"
+                        className="h-full rounded-full bg-[#4b6b59] transition-transform origin-left duration-200"
                         style={{ width: `${pct}%` }}
                       />
                     </div>

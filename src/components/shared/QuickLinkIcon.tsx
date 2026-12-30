@@ -51,7 +51,7 @@ const getInitial = (name: string, host: string | null): string => {
 export const QuickLinkIcon: React.FC<QuickLinkIconProps> = ({
   name,
   url,
-  color = '#c93b78',
+  color = '#4b6b59',
   sizeClass = 'w-7 h-7',
 }) => {
   const [faviconFailed, setFaviconFailed] = useState(false);
@@ -97,7 +97,7 @@ export const QuickLinkIcon: React.FC<QuickLinkIconProps> = ({
     const faviconSrc = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
     return (
       <span
-        className={`inline-flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#ecdde5] bg-white p-1 shadow-[0_1px_3px_rgba(35,21,28,0.06)]`}
+        className={`inline-flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#dfd9cf] bg-[#fbf9f5] p-1 shadow-[0_1px_3px_rgba(35,21,28,0.06)]`}
       >
         <img
           src={faviconSrc}
@@ -126,7 +126,7 @@ export const QuickLinkIcon: React.FC<QuickLinkIconProps> = ({
   const initial = getInitial(name, host);
   return (
     <span
-      className={`inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-lg border border-[#ecdde5] font-display text-xs font-bold shadow-[0_1px_3px_rgba(35,21,28,0.06)]`}
+      className={`inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-lg border border-[#dfd9cf] font-display text-xs font-bold shadow-[0_1px_3px_rgba(35,21,28,0.06)]`}
       style={{
         backgroundColor: `${color}18`,
         color,

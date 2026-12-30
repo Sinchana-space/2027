@@ -8,20 +8,20 @@ interface HeroBannerProps {
 export const HeroBanner: React.FC<HeroBannerProps> = ({ children, className = '' }) => {
   return (
     <header
-      className={`relative overflow-hidden rounded-2xl bg-[#270d1b] text-white ${className}`}
+      className={`relative overflow-hidden rounded-2xl bg-[#24383f] text-white ${className}`}
     >
-      {/* Generated velvet rose & blush champagne silk aurora background */}
+      {/* Generated soft slate-blue, muted sage, and warm oatmeal background */}
       <img
-        src="/src/assets/images/rose_aurora_banner_1798564286052.jpg"
+        src="/src/assets/images/calm_slate_sage_banner_1798610308899.jpg"
         alt=""
         aria-hidden="true"
         referrerPolicy="no-referrer"
-        className="absolute inset-0 h-full w-full object-cover opacity-75 pointer-events-none select-none"
+        className="absolute inset-0 h-full w-full object-cover opacity-85 pointer-events-none select-none"
       />
-      {/* Measured contrast scrim ensuring WCAG AA legibility across entire hero */}
+      {/* Measured contrast scrim ensuring WCAG AA legibility across light oatmeal waves */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-[#220a17]/94 via-[#4d1a33]/66 to-[#290e1d]/84 pointer-events-none"
+        className="absolute inset-0 bg-gradient-to-r from-[#1f3036]/92 via-[#2b4248]/72 to-[#2a3f3a]/78 pointer-events-none"
       />
       <div className="relative z-10 p-5 sm:p-6 lg:p-7">{children}</div>
     </header>

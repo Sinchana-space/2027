@@ -4,13 +4,13 @@
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-canvas: #f8f2f5;
-  --color-surface: #ffffff;
-  --color-ink: #23151c;
-  --color-muted: #6d5661;
-  --color-line: #eedee6;
-  --color-emerald-brand: #c93b78;
-  --color-emerald-bright: #f472b6;
+  --color-canvas: #f4f1ec;
+  --color-surface: #fbf9f5;
+  --color-ink: #243238;
+  --color-muted: #56656c;
+  --color-line: #ddd6cb;
+  --color-emerald-brand: #4b6b59;
+  --color-emerald-bright: #8fb09d;
 }
 
 @layer base {

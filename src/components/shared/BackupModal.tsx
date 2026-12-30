@@ -93,7 +93,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#23151c]/45 backdrop-blur-[3px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#243238]/45 backdrop-blur-[3px] p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Account, Backup and Data Settings"
@@ -101,14 +101,14 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl bg-white border border-[#ecdde5] shadow-xl p-5 space-y-4">
+      <div className="w-full max-w-md rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] shadow-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-[#23151c]">Account & Workspace Data</h3>
+          <h3 className="text-base font-bold text-[#243238]">Account & Workspace Data</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1 text-[#705662] hover:bg-[#faf1f5] cursor-pointer"
+            className="rounded-lg p-1 text-[#56656c] hover:bg-[#eae7e0] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -117,13 +117,13 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         {/* Connected Email Form */}
         <form
           onSubmit={handleSaveAccount}
-          className="rounded-xl border border-[#f0dce6] bg-[#fdf4f8] p-3.5 space-y-2.5"
+          className="rounded-xl border border-[#f0dce6] bg-[#f4f2ec] p-3.5 space-y-2.5"
         >
           <div className="flex items-center gap-2">
             <MailIconImg className="w-7 h-7" />
             <div>
-              <div className="text-xs font-bold text-[#23151c]">Connected Gmail</div>
-              <div className="text-[11px] text-[#705662]">
+              <div className="text-xs font-bold text-[#243238]">Connected Gmail</div>
+              <div className="text-[11px] text-[#56656c]">
                 Used in mailing list compose, proposal sharing & snapshots
               </div>
             </div>
@@ -134,7 +134,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               value={ownerName}
               onChange={(e) => setOwnerName(e.target.value)}
               placeholder="Your name"
-              className="sm:col-span-2 rounded-lg border border-[#e6d2dc] bg-white px-2.5 py-1.5 text-xs text-[#23151c] focus:border-[#c93b78] focus:outline-none"
+              className="sm:col-span-2 rounded-lg border border-[#d7d1c7] bg-white px-2.5 py-1.5 text-xs text-[#243238] focus:border-[#4b6b59] focus:outline-none"
             />
             <input
               type="email"
@@ -142,13 +142,13 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               value={ownerEmail}
               onChange={(e) => setOwnerEmail(e.target.value)}
               placeholder="you@gmail.com"
-              className="sm:col-span-3 rounded-lg border border-[#e6d2dc] bg-white px-2.5 py-1.5 text-xs text-[#23151c] focus:border-[#c93b78] focus:outline-none"
+              className="sm:col-span-3 rounded-lg border border-[#d7d1c7] bg-white px-2.5 py-1.5 text-xs text-[#243238] focus:border-[#4b6b59] focus:outline-none"
             />
           </div>
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 rounded-lg bg-[#c93b78] hover:bg-[#a3265d] py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+              className="flex-1 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
             >
               Save Connected Email
             </button>
@@ -156,7 +156,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               href={gmailSummaryUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#e6d2dc] bg-white hover:bg-[#fce9f1] px-3 py-1.5 text-xs font-semibold text-[#a3265d] transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] px-3 py-1.5 text-xs font-semibold text-[#3b5547] transition-colors whitespace-nowrap"
             >
               <Mail className="w-3.5 h-3.5" />
               Email Snapshot
@@ -164,13 +164,13 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           </div>
         </form>
 
-        <div className="rounded-xl border border-[#ecdde5] bg-[#fcf7f9] p-3.5 space-y-2">
+        <div className="rounded-xl border border-[#dfd9cf] bg-[#f7f5f0] p-3.5 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Cloud className="w-4 h-4 text-[#c93b78] shrink-0" />
+              <Cloud className="w-4 h-4 text-[#4b6b59] shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-[#23151c]">Free Cloud Sync</div>
-                <div className="text-[11px] text-[#705662] truncate">
+                <div className="text-xs font-bold text-[#243238]">Free Cloud Sync</div>
+                <div className="text-[11px] text-[#56656c] truncate">
                   {cloudEmail
                     ? cloudStatus === 'saving'
                       ? 'Saving changes to your cloud backup...'
@@ -193,7 +193,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 type="button"
                 onClick={onCloudSyncNow}
                 disabled={cloudStatus === 'saving' || cloudStatus === 'loading'}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#fce9f1] hover:bg-[#f7d4e4] disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-[#a3265d] shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#e5ede8] hover:bg-[#d6e4e0] disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-[#3b5547] shrink-0 cursor-pointer"
               >
                 <RefreshCw
                   className={`w-3 h-3 ${
@@ -207,7 +207,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 type="button"
                 onClick={onGoogleSignIn}
                 disabled={isGoogleSigningIn}
-                className="rounded-lg bg-[#c93b78] hover:bg-[#a3265d] disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-white shrink-0 cursor-pointer"
+                className="rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-white shrink-0 cursor-pointer"
               >
                 {isGoogleSigningIn ? 'Signing in...' : 'Sign in'}
               </button>
@@ -215,7 +215,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           </div>
         </div>
 
-        <p className="text-xs text-[#705662] leading-relaxed">
+        <p className="text-xs text-[#56656c] leading-relaxed">
           All organisation folders, mailing lists, proposal drafts, tasks, habits, workouts, and journal entries also save automatically in this browser as an offline copy.
         </p>
 
@@ -223,7 +223,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           <button
             type="button"
             onClick={handleExport}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#23151c] hover:bg-[#3a222e] px-4 py-2.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#243238] hover:bg-[#354850] px-4 py-2.5 text-xs font-semibold text-white transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Export Backup (.json)
@@ -232,7 +232,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#e6d2dc] bg-white hover:bg-[#faf1f5] px-4 py-2.5 text-xs font-semibold text-[#23151c] transition-colors cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] px-4 py-2.5 text-xs font-semibold text-[#243238] transition-colors cursor-pointer"
           >
             <Upload className="w-4 h-4" />
             Restore From Backup (.json)
@@ -245,7 +245,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             className="hidden"
           />
 
-          <div className="pt-3 border-t border-[#f5edf1]">
+          <div className="pt-3 border-t border-[#efece5]">
             {!confirmReset ? (
               <button
                 type="button"
@@ -273,7 +273,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="rounded-lg border border-[#e6d2dc] px-3 py-1.5 text-xs font-medium text-[#5c3c4b] cursor-pointer"
+                    className="rounded-lg border border-[#d7d1c7] px-3 py-1.5 text-xs font-medium text-[#45575f] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -284,7 +284,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         </div>
 
         {statusMsg && (
-          <p className="rounded-lg bg-[#fdf0f6] px-3 py-2 text-xs font-medium text-[#a3265d]">
+          <p className="rounded-lg bg-[#edf1ee] px-3 py-2 text-xs font-medium text-[#3b5547]">
             {statusMsg}
           </p>
         )}

@@ -158,13 +158,13 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
       <HeroBanner>
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2">
-            <p className="text-xs font-medium text-rose-200/80 uppercase tracking-[0.08em]">
+            <p className="text-xs font-medium text-[#e3ecee]/85 uppercase tracking-[0.08em]">
               Daily Reflection &amp; Gratitude Jar
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Journal &amp; Diary
             </h1>
-            <p className="text-sm text-rose-100/80 max-w-xl">
+            <p className="text-sm text-[#f2eee7]/85 max-w-xl">
               Capture daily progress, gratitude notes, and weekly retrospectives. Everything auto-saves locally.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -193,7 +193,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
                 Export .md
               </button>
               {toast && (
-                <span className="text-xs font-medium text-rose-200 ml-1">{toast}</span>
+                <span className="text-xs font-medium text-[#e3ecee] ml-1">{toast}</span>
               )}
             </div>
           </div>
@@ -224,25 +224,25 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         {/* Archive & Gratitude Jar */}
-        <section className="rounded-2xl border border-[#ecdde5] bg-white p-5 flex flex-col gap-3">
+        <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <JournalIconImg className="w-6 h-6" />
-              <h2 className="font-display text-base font-semibold text-[#23151c]">
+              <h2 className="font-display text-base font-semibold text-[#243238]">
                 Archive
               </h2>
             </div>
-            <span className="text-xs text-[#7a616d] tabular-nums">{filteredLog.length}</span>
+            <span className="text-xs text-[#5f6f76] tabular-nums">{filteredLog.length}</span>
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#937a86] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#728086] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search entries or tags..."
-              className="w-full rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] pl-8 pr-3 py-1.5 text-sm text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] pl-8 pr-3 py-1.5 text-sm text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -254,8 +254,8 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
                 onClick={() => setTab(t)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                   tab === t
-                    ? 'bg-[#c93b78] text-white'
-                    : 'bg-[#f7edf2] text-[#684c59] hover:bg-[#e5ece8]'
+                    ? 'bg-[#4b6b59] text-white'
+                    : 'bg-[#eceae3] text-[#4c5f67] hover:bg-[#e5ece8]'
                 }`}
               >
                 {t}
@@ -276,16 +276,16 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
                   }}
                   className={`rounded-xl border p-3 transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-[#c93b78] bg-[#fdf1f6]'
-                      : 'border-[#f1e3ea] bg-[#fdf9fb] hover:border-[#e5b5cb]'
+                      ? 'border-[#4b6b59] bg-[#edf1ee]'
+                      : 'border-[#e4e0d7] bg-[#f9f7f3] hover:border-[#bccdc8]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[#23151c] truncate">
+                      <div className="text-sm font-semibold text-[#243238] truncate">
                         {entry.title || 'Untitled Entry'}
                       </div>
-                      <div className="text-[11px] text-[#7a616d] mt-0.5 tabular-nums">
+                      <div className="text-[11px] text-[#5f6f76] mt-0.5 tabular-nums">
                         {entry.date} · {entry.mood}
                         {entry.draft ? ' · Draft' : ''}
                       </div>
@@ -305,7 +305,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
                             type="button"
                             onClick={() => setConfirmDeleteId(id)}
                             aria-label="Delete entry"
-                            className="rounded-md p-1 text-[#a08994] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                            className="rounded-md p-1 text-[#7c8a90] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -318,7 +318,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
               );
             })}
             {filteredLog.length === 0 && (
-              <div className="py-8 text-center text-xs text-[#7a616d]">
+              <div className="py-8 text-center text-xs text-[#5f6f76]">
                 No entries match your filter.
               </div>
             )}
@@ -326,20 +326,20 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
         </section>
 
         {/* Entry Editor */}
-        <section className="xl:col-span-2 rounded-2xl border border-[#ecdde5] bg-white p-5 space-y-4">
+        <section className="xl:col-span-2 rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
               type="text"
               value={draft.title}
               onChange={(e) => updateDraft({ title: e.target.value })}
               placeholder="Entry title..."
-              className="sm:col-span-2 rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-sm font-medium text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:bg-white focus:outline-none"
+              className="sm:col-span-2 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-2 text-sm font-medium text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
             />
             <input
               type="date"
               value={draft.date}
               onChange={(e) => updateDraft({ date: e.target.value })}
-              className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-2 text-sm text-[#23151c] focus:border-[#c93b78] focus:bg-white focus:outline-none tabular-nums"
+              className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-2 text-sm text-[#243238] focus:border-[#4b6b59] focus:bg-white focus:outline-none tabular-nums"
             />
           </div>
 
@@ -352,8 +352,8 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
                   onClick={() => updateDraft({ mood: m })}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     draft.mood === m
-                      ? 'bg-[#c93b78] text-white'
-                      : 'bg-[#f7edf2] text-[#684c59] hover:bg-[#e5ece8]'
+                      ? 'bg-[#4b6b59] text-white'
+                      : 'bg-[#eceae3] text-[#4c5f67] hover:bg-[#e5ece8]'
                   }`}
                 >
                   {m}
@@ -365,12 +365,12 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
               value={draft.tags}
               onChange={(e) => updateDraft({ tags: e.target.value })}
               placeholder="#gsoc #focus"
-              className="rounded-lg border border-[#e6d2dc] bg-[#fcf7f9] px-3 py-1 text-xs text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:bg-white focus:outline-none w-44"
+              className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-1 text-xs text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:bg-white focus:outline-none w-44"
             />
           </div>
 
-          <div className="rounded-xl border border-[#f0dfe7] bg-[#fdf4f8] p-4 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9d2559] uppercase tracking-[0.06em]">
+          <div className="rounded-xl border border-[#f0dfe7] bg-[#f4f2ec] p-4 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#364f42] uppercase tracking-[0.06em]">
               <Sparkles className="w-3.5 h-3.5" />
               Three Gratitudes
             </div>
@@ -382,7 +382,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
                   value={draft.g[idx] || ''}
                   onChange={(e) => updateGratitude(idx, e.target.value)}
                   placeholder={`Gratitude ${idx + 1}...`}
-                  className="rounded-lg border border-[#e9d4de] bg-white px-3 py-1.5 text-xs text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:outline-none"
+                  className="rounded-lg border border-[#d9d3c8] bg-white px-3 py-1.5 text-xs text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:outline-none"
                 />
               ))}
             </div>
@@ -392,14 +392,14 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
                 value={draft.joy}
                 onChange={(e) => updateDraft({ joy: e.target.value })}
                 placeholder="One small joy today..."
-                className="rounded-lg border border-[#e9d4de] bg-white px-3 py-1.5 text-xs text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:outline-none"
+                className="rounded-lg border border-[#d9d3c8] bg-white px-3 py-1.5 text-xs text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:outline-none"
               />
               <input
                 type="text"
                 value={draft.kind}
                 onChange={(e) => updateDraft({ kind: e.target.value })}
                 placeholder="A kindness I gave or received..."
-                className="rounded-lg border border-[#e9d4de] bg-white px-3 py-1.5 text-xs text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:outline-none"
+                className="rounded-lg border border-[#d9d3c8] bg-white px-3 py-1.5 text-xs text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:outline-none"
               />
             </div>
           </div>
@@ -409,25 +409,25 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
             onChange={(e) => updateDraft({ n: e.target.value })}
             rows={9}
             placeholder="Write freely about your day, wins, blockers, or ideas..."
-            className="w-full rounded-xl border border-[#e6d2dc] bg-[#fcf7f9] p-3.5 text-sm leading-relaxed text-[#23151c] placeholder:text-[#937a86] focus:border-[#c93b78] focus:bg-white focus:outline-none resize-y"
+            className="w-full rounded-xl border border-[#d7d1c7] bg-[#f7f5f0] p-3.5 text-sm leading-relaxed text-[#243238] placeholder:text-[#728086] focus:border-[#4b6b59] focus:bg-white focus:outline-none resize-y"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <span className="text-xs text-[#7a616d] tabular-nums">
+            <span className="text-xs text-[#5f6f76] tabular-nums">
               {draftWords} words · Auto-saved locally
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => saveEntry(true)}
-                className="rounded-lg border border-[#e6d2dc] bg-white px-3.5 py-2 text-xs font-medium text-[#4a303d] hover:bg-[#faf1f5] transition-colors cursor-pointer"
+                className="rounded-lg border border-[#d7d1c7] bg-white px-3.5 py-2 text-xs font-medium text-[#4a303d] hover:bg-[#eae7e0] transition-colors cursor-pointer"
               >
                 Save Draft
               </button>
               <button
                 type="button"
                 onClick={() => saveEntry(false)}
-                className="rounded-lg bg-[#c93b78] px-4 py-2 text-xs font-semibold text-white hover:bg-[#ad2d65] transition-colors cursor-pointer"
+                className="rounded-lg bg-[#4b6b59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#405c4d] transition-colors cursor-pointer"
               >
                 Save Entry
               </button>

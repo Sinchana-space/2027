@@ -159,6 +159,29 @@ export interface ExerciseItem {
   s: string;
   h: string;
   p: 'thrust' | 'pull' | 'row' | 'hinge' | 'lunge' | 'walk';
+  video?: string;
+  weight?: string;
+  startWeight?: string;
+  progression?: string;
+  rest?: string;
+  tempo?: string;
+}
+
+export interface DayPrepItem {
+  n: string;
+  duration: string;
+  cue: string;
+}
+
+export interface WorkoutDayGuide {
+  focus: string;
+  totalDuration: string;
+  warmupDuration: string;
+  mainDuration: string;
+  cooldownDuration: string;
+  warmup: DayPrepItem[];
+  cooldown: DayPrepItem[];
+  tip: string;
 }
 
 export type SplitDay = [string, ExerciseItem[]];
