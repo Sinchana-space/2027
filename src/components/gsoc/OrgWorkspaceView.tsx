@@ -11,14 +11,17 @@ import {
   FolderGit2,
   FolderOpen,
   Link2,
+  Loader2,
   Mail,
   MessageSquare,
   Pencil,
   Plus,
   Printer,
   RefreshCw,
+  Search,
   Trash2,
   Users,
+  Wand2,
   X,
 } from 'lucide-react';
 import {
@@ -40,6 +43,14 @@ import {
   TasksIconImg,
 } from '../../data/brandIcons';
 import { safeUrl } from '../../utils/safeUrl';
+import {
+  GsocOrgMatch,
+  deriveChannelLabel,
+  extractGitHubRepo,
+  lookupGitHubRepo,
+  parseRepoSlug,
+  searchGsocOrgs,
+} from '../../services/gsocLookup';
 
 interface OrgWorkspaceViewProps {
   org: OrgFolder;
@@ -140,6 +151,30 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
   const [noteNextSync, setNoteNextSync] = useState('');
 
   const [showProposalModal, setShowProposalModal] = useState(false);
+  const [newSectionTitle, setNewSectionTitle] = useState('');
+
+  // Edit Org & Auto-fill modal state
+  const [showEditOrgModal, setShowEditOrgModal] = useState(false);
+  const [editName, setEditName] = useState(org.name);
+  const [editTagline, setEditTagline] = useState(org.tagline);
+  const [editTech, setEditTech] = useState(org.techStack.join(', '));
+  const [editPriority, setEditPriority] = useState<Priority>(org.priority);
+  const [editStatusLabel, setEditStatusLabel] = useState(org.statusLabel);
+  const [editOrgRepo, setEditOrgRepo] = useState(org.githubRepo);
+  const [editLookupQuery, setEditLookupQuery] = useState('');
+  const [editLookupResults, setEditLookupResults] = useState<GsocOrgMatch[]>([]);
+  const [editLookupLoading, setEditLookupLoading] = useState(false);
+  const [editAutofillMsg, setEditAutofillMsg] = useState<string | null>(null);
+  const [editAutofillErr, setEditAutofillErr] = useState<string | null>(null);
+  const [editGhLoading, setEditGhLoading] = useState(false);
+  const [pendingOrgAutofill, setPendingOrgAutofill] = useState<{
+    mailingList?: string;
+    mailingListUrl?: string;
+    chatUrl?: string;
+    guideUrl?: string;
+    ideasUrl?: string;
+    websiteUrl?: string;
+  }>({});
 
   // Metrics
   const setupDone = org.checklist.filter((c) => c.done).length;
@@ -389,6 +424,165 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
     setShowEditLinksModal(true);
   };
 
+  const openEditOrg = () => {
+    setEditName(org.name);
+    setEditTagline(org.tagline);
+    setEditTech(org.techStack.join(', '));
+    setEditPriority(org.priority);
+    setEditStatusLabel(org.statusLabel);
+    setEditOrgRepo(org.githubRepo);
+    setEditLookupQuery(org.name);
+    setEditLookupResults([]);
+    setEditAutofillMsg(null);
+    setEditAutofillErr(null);
+    setPendingOrgAutofill({});
+    setShowEditOrgModal(true);
+  };
+
+  const handleSearchEditGsoc = async (query: string) => {
+    setEditLookupLoading(true);
+    setEditAutofillErr(null);
+    try {
+      const results = await searchGsocOrgs(query);
+      setEditLookupResults(results);
+      if (!results.length) {
+        setEditAutofillErr(`No GSoC match found for "${query}". Try auto-filling from a GitHub repo below.`);
+      }
+    } catch (err) {
+      setEditAutofillErr(err instanceof Error ? err.message : 'Could not search GSoC directory.');
+    } finally {
+      setEditLookupLoading(false);
+    }
+  };
+
+  const applyEditGsocMatch = (match: GsocOrgMatch) => {
+    setEditName(match.name);
+    if (match.description) setEditTagline(match.description);
+    if (match.technologies.length) {
+      setEditTech(match.technologies.join(', '));
+    } else if (match.topics.length) {
+      setEditTech(match.topics.join(', '));
+    }
+    const guessedRepo = extractGitHubRepo([match.guideUrl, match.ideasUrl, match.url, match.mailingListUrl]);
+    if (guessedRepo) setEditOrgRepo(guessedRepo);
+    setPendingOrgAutofill({
+      mailingList: match.contactEmail || undefined,
+      mailingListUrl: match.mailingListUrl || undefined,
+      chatUrl: match.chatUrl || undefined,
+      guideUrl: match.guideUrl || undefined,
+      ideasUrl: match.ideasUrl || undefined,
+      websiteUrl: match.url || undefined,
+    });
+    setEditLookupResults([]);
+    setEditAutofillErr(null);
+    setEditAutofillMsg(
+      `Loaded GSoC ${match.latestYear || ''} info (${match.technologies.length} tech tags). Click Save Details to apply.`
+    );
+  };
+
+  const handleEditGitHubAutofill = async () => {
+    const target = editOrgRepo.trim();
+    if (!target) {
+      setEditAutofillErr('Enter a GitHub repo like "owner/repo" first.');
+      return;
+    }
+    setEditGhLoading(true);
+    setEditAutofillErr(null);
+    setEditAutofillMsg(null);
+    try {
+      const gh = await lookupGitHubRepo(target);
+      setEditOrgRepo(gh.repo);
+      if (gh.description) setEditTagline(gh.description);
+      if (gh.technologies.length) setEditTech(gh.technologies.join(', '));
+      setEditAutofillMsg(
+        `Auto-filled from GitHub (${gh.repo}): ${gh.technologies.length} language/topic tags.`
+      );
+    } catch (err) {
+      setEditAutofillErr(err instanceof Error ? err.message : 'Could not reach GitHub.');
+    } finally {
+      setEditGhLoading(false);
+    }
+  };
+
+  const handleSaveOrgDetails = (e: React.FormEvent) => {
+    e.preventDefault();
+    const repoSlug = editOrgRepo.trim() ? parseRepoSlug(editOrgRepo) : '';
+    const extraResources = [...org.extraResources];
+    if (
+      pendingOrgAutofill.ideasUrl &&
+      !extraResources.some((r) => r.url === pendingOrgAutofill.ideasUrl)
+    ) {
+      extraResources.push({
+        id: `${org.id}-ideas-${Date.now()}`,
+        category: 'guide',
+        label: 'GSoC Ideas List',
+        value: deriveChannelLabel(pendingOrgAutofill.ideasUrl, 'Ideas page'),
+        actionLabel: 'Open Link',
+        url: pendingOrgAutofill.ideasUrl,
+      });
+    }
+    if (
+      pendingOrgAutofill.websiteUrl &&
+      !extraResources.some((r) => r.url === pendingOrgAutofill.websiteUrl)
+    ) {
+      extraResources.push({
+        id: `${org.id}-web-${Date.now()}`,
+        category: 'other',
+        label: 'Official Website',
+        value: deriveChannelLabel(pendingOrgAutofill.websiteUrl, pendingOrgAutofill.websiteUrl),
+        actionLabel: 'Open Link',
+        url: pendingOrgAutofill.websiteUrl,
+      });
+    }
+
+    onUpdate({
+      ...org,
+      name: editName.trim() || org.name,
+      tagline: editTagline.trim() || org.tagline,
+      techStack: editTech
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+      priority: editPriority,
+      statusLabel: editStatusLabel.trim() || `${editPriority} Priority`,
+      githubRepo: repoSlug,
+      githubUrl: repoSlug ? `https://github.com/${repoSlug}` : org.githubUrl,
+      mailingList: pendingOrgAutofill.mailingList || org.mailingList,
+      mailingListUrl: pendingOrgAutofill.mailingListUrl || org.mailingListUrl,
+      chatUrl: pendingOrgAutofill.chatUrl || org.chatUrl,
+      chatLabel: pendingOrgAutofill.chatUrl
+        ? deriveChannelLabel(pendingOrgAutofill.chatUrl, org.chatLabel)
+        : org.chatLabel,
+      guideUrl: pendingOrgAutofill.guideUrl || org.guideUrl,
+      guideLabel: pendingOrgAutofill.guideUrl
+        ? deriveChannelLabel(pendingOrgAutofill.guideUrl, org.guideLabel)
+        : org.guideLabel,
+      extraResources,
+    });
+    setShowEditOrgModal(false);
+  };
+
+  const handleAddProposalSection = (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = newSectionTitle.trim();
+    if (!title) return;
+    onUpdate({
+      ...org,
+      proposalSections: [
+        ...org.proposalSections,
+        { id: `sec-${Date.now()}`, title, status: 'Pending' },
+      ],
+    });
+    setNewSectionTitle('');
+  };
+
+  const handleDeleteProposalSection = (id: string) => {
+    onUpdate({
+      ...org,
+      proposalSections: org.proposalSections.filter((s) => s.id !== id),
+    });
+  };
+
   const proposalPreview = org.proposalDraft
     .replace(/^#+\s*/gm, '')
     .replace(/\n+/g, ' ')
@@ -433,9 +627,17 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
 
             {/* Clean unboxed metadata strip */}
             <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#f2eee7]/85">
-              <span>{org.techStack.join(' · ')}</span>
+              <span>{org.techStack.length ? org.techStack.join(' · ') : 'No technologies added yet'}</span>
               <span aria-hidden="true" className="text-white/35">|</span>
               <span className="text-[#e3ecee] font-medium">{org.statusLabel}</span>
+              <button
+                type="button"
+                onClick={openEditOrg}
+                className="inline-flex items-center gap-1 ml-1 rounded-md bg-white/15 hover:bg-white/25 px-2 py-0.5 text-[11px] font-medium text-white transition-colors cursor-pointer"
+              >
+                <Wand2 className="w-3 h-3" />
+                Edit / Auto-fill
+              </button>
             </div>
 
             {/* Primary action bar */}
@@ -477,38 +679,20 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
 
           {/* Right side profile & 3 translucent progress rings */}
           <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
-            <div className="hidden lg:flex items-center gap-3">
-              {!confirmDelete ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="text-xs text-[#f2eee7]/70 hover:text-[#e3ecee] transition-colors cursor-pointer"
-                >
-                  Remove Folder
-                </button>
-              ) : (
-                <div className="flex items-center gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => onDelete(org.id)}
-                    className="rounded-md bg-rose-500/90 hover:bg-rose-500 px-2.5 py-1 font-medium text-white cursor-pointer"
-                  >
-                    Confirm Delete
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="text-[#f2eee7] hover:text-white cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200/40 bg-rose-500/20 hover:bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Org
+              </button>
               <img
                 src={avatarUrl}
                 alt="Workspace owner"
                 referrerPolicy="no-referrer"
-                className="h-8 w-8 rounded-full object-cover border border-white/25"
+                className="hidden lg:block h-8 w-8 rounded-full object-cover border border-white/25"
               />
             </div>
 
@@ -1102,10 +1286,10 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
           <div className="text-[11px] font-semibold text-[#56656c] mb-1.5">
             Section Completion
           </div>
-          <div className="space-y-1.5 mb-3">
+          <div className="space-y-1.5 mb-2.5">
             {org.proposalSections.map((sec) => (
-              <div key={sec.id} className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-[#442c38] truncate">{sec.title}</span>
+              <div key={sec.id} className="group flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#442c38] truncate flex-1">{sec.title}</span>
                 <button
                   type="button"
                   onClick={() => handleCycleProposalSection(sec.id)}
@@ -1120,9 +1304,32 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
                 >
                   {sec.status}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteProposalSection(sec.id)}
+                  aria-label={`Remove section ${sec.title}`}
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               </div>
             ))}
           </div>
+          <form onSubmit={handleAddProposalSection} className="flex gap-1.5 mb-3">
+            <input
+              value={newSectionTitle}
+              onChange={(e) => setNewSectionTitle(e.target.value)}
+              placeholder="+ Add section..."
+              className="flex-1 min-w-0 rounded-lg border border-[#dfd9cf] bg-[#f7f5f0] px-2.5 py-1 text-[11px] focus:border-[#4b6b59] focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              aria-label="Add proposal section"
+              className="rounded-lg border border-[#dfd9cf] bg-white hover:bg-[#eae7e0] px-2 py-1 text-[11px] font-semibold text-[#243238] cursor-pointer"
+            >
+              Add
+            </button>
+          </form>
 
           <p className="flex-1 rounded-lg bg-[#f7f5f0] border border-[#e2ddd4] p-2.5 text-[11px] leading-relaxed text-[#45575f] line-clamp-4">
             {proposalPreview || 'Click Open Editor to start drafting your GSoC proposal in Markdown.'}
@@ -1581,6 +1788,187 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal: Edit Organisation Details & Auto-fill */}
+      {showEditOrgModal && (
+        <ModalShell title={`Edit & Auto-fill ${org.name}`} onClose={() => setShowEditOrgModal(false)}>
+          <div className="space-y-3">
+            <div className="rounded-xl border border-[#c7d9d3] bg-[#edf3f0] p-3 space-y-2">
+              <div className="text-[11px] font-semibold text-[#364f42] flex items-center gap-1.5">
+                <Wand2 className="w-3.5 h-3.5" />
+                Auto-fill from GSoC Directory (500+ orgs)
+              </div>
+              <div className="flex gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#5f736a]" />
+                  <input
+                    value={editLookupQuery}
+                    onChange={(e) => setEditLookupQuery(e.target.value)}
+                    placeholder="Search org name or tech..."
+                    className="w-full rounded-lg border border-[#bdd0c8] bg-white pl-8 pr-3 py-1.5 text-xs focus:border-[#4b6b59] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleSearchEditGsoc(editLookupQuery)}
+                  disabled={editLookupLoading}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                >
+                  {editLookupLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Find'}
+                </button>
+              </div>
+              {editLookupResults.length > 0 && (
+                <div className="max-h-40 overflow-y-auto rounded-lg border border-[#dfd9cf] bg-white divide-y divide-[#efece5]">
+                  {editLookupResults.map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => applyEditGsocMatch(item)}
+                      className="w-full px-3 py-2 text-left hover:bg-[#edf3f0] cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#243238] truncate">{item.name}</span>
+                        {item.latestYear && (
+                          <span className="text-[10px] text-[#3b5547] bg-[#e5ede8] rounded px-1.5 py-0.5 tabular-nums">
+                            {item.latestYear}
+                          </span>
+                        )}
+                      </div>
+                      {item.technologies.length > 0 && (
+                        <p className="text-[10px] text-[#4b6b59] truncate mt-0.5">
+                          {item.technologies.slice(0, 6).join(' · ')}
+                        </p>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {editAutofillMsg && (
+                <p className="text-[11px] font-medium text-[#364f42]">{editAutofillMsg}</p>
+              )}
+              {editAutofillErr && (
+                <p className="text-[11px] font-medium text-rose-700">{editAutofillErr}</p>
+              )}
+            </div>
+
+            <form onSubmit={handleSaveOrgDetails} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#45575f] mb-1">Organisation Name</label>
+                  <input
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="w-full rounded-lg border border-[#d7d1c7] bg-white px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#45575f] mb-1">Priority</label>
+                  <select
+                    value={editPriority}
+                    onChange={(e) => setEditPriority(e.target.value as Priority)}
+                    className="w-full rounded-lg border border-[#d7d1c7] bg-white px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
+                  >
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Tagline / Description</label>
+                <input
+                  value={editTagline}
+                  onChange={(e) => setEditTagline(e.target.value)}
+                  className="w-full rounded-lg border border-[#d7d1c7] bg-white px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">GitHub Repo</label>
+                <div className="flex gap-2">
+                  <input
+                    value={editOrgRepo}
+                    onChange={(e) => setEditOrgRepo(e.target.value)}
+                    placeholder="owner/repo or GitHub URL"
+                    className="flex-1 min-w-0 rounded-lg border border-[#d7d1c7] bg-white px-3 py-2 text-xs font-mono focus:border-[#4b6b59] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleEditGitHubAutofill()}
+                    disabled={editGhLoading}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#4b6b59]/35 bg-[#e5ede8] hover:bg-[#d7e5dc] px-3 py-2 text-xs font-semibold text-[#364f42] whitespace-nowrap cursor-pointer disabled:opacity-60"
+                  >
+                    {editGhLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+                    Auto-fill
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Tech Stack (comma separated)</label>
+                <input
+                  value={editTech}
+                  onChange={(e) => setEditTech(e.target.value)}
+                  placeholder="Python, Django, JavaScript"
+                  className="w-full rounded-lg border border-[#d7d1c7] bg-white px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#45575f] mb-1">Status Label</label>
+                <input
+                  value={editStatusLabel}
+                  onChange={(e) => setEditStatusLabel(e.target.value)}
+                  className="w-full rounded-lg border border-[#d7d1c7] bg-white px-3 py-2 text-sm focus:border-[#4b6b59] focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowEditOrgModal(false)}
+                  className="rounded-lg border border-[#d7d1c7] px-4 py-2 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#4b6b59] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3b5547] cursor-pointer"
+                >
+                  Save Details
+                </button>
+              </div>
+            </form>
+          </div>
+        </ModalShell>
+      )}
+
+      {/* Modal: Confirm Delete Organisation & Everything Inside */}
+      {confirmDelete && (
+        <ModalShell title={`Delete ${org.name}?`} onClose={() => setConfirmDelete(false)}>
+          <div className="space-y-4">
+            <p className="text-xs text-[#45575f] leading-relaxed">
+              This will permanently delete <strong>{org.name}</strong> and everything inside it: checklist items, logged issues/PRs, mentors, meeting notes, resources, and your proposal draft.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-lg border border-[#d7d1c7] px-4 py-2 text-xs font-semibold text-[#45575f] hover:bg-[#eae7e0] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDelete(false);
+                  onDelete(org.id);
+                }}
+                className="rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              >
+                Delete Everything
+              </button>
+            </div>
+          </div>
+        </ModalShell>
       )}
     </div>
   );

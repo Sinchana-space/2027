@@ -1,10 +1,11 @@
 import React from 'react';
-import { ArrowUpRight, FileText, GitPullRequest, Mail } from 'lucide-react';
+import { ArrowUpRight, FileText, GitPullRequest, Mail, Trash2 } from 'lucide-react';
 import { OrgFolder } from '../../types/planner';
 
 interface OrgFolderCardProps {
   org: OrgFolder;
   onOpen: (orgId: string) => void;
+  onDelete?: (org: OrgFolder) => void;
 }
 
 const hexToRgb = (hex: string): { r: number; g: number; b: number } => {
@@ -31,7 +32,7 @@ const POCKET_PATH_NORM =
 const POCKET_RIM_PATH_PX =
   'M 1.5,48 C 1.5,32 13.5,23 29.5,23 L 129.5,23 C 153,23 164,57 192.5,57 L 331,57 C 347,57 358.5,67 358.5,82.5 L 358.5,193 C 358.5,209.5 345,218.5 326,218.5 L 34,218.5 C 15,218.5 1.5,209.5 1.5,193 Z';
 
-export const OrgFolderCard: React.FC<OrgFolderCardProps> = ({ org, onOpen }) => {
+export const OrgFolderCard: React.FC<OrgFolderCardProps> = ({ org, onOpen, onDelete }) => {
   const setupDone = org.checklist.filter((c) => c.done).length;
   const setupTotal = org.checklist.length;
   const setupPct = setupTotal ? Math.round((setupDone / setupTotal) * 100) : 0;
@@ -41,12 +42,27 @@ export const OrgFolderCard: React.FC<OrgFolderCardProps> = ({ org, onOpen }) => 
   const clipId = `folder-pocket-clip-${org.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(org.id)}
-      className="folder-card group relative w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4b6b59] focus-visible:ring-offset-2 rounded-[26px] cursor-pointer pt-2 pb-1"
-      aria-label={`Open ${org.name} folder`}
-    >
+    <div className="group/card relative pt-2 pb-1">
+      {onDelete && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(org);
+          }}
+          aria-label={`Delete ${org.name} organisation`}
+          title={`Delete ${org.name}`}
+          className="absolute top-5 right-3.5 z-20 flex h-7 w-7 items-center justify-center rounded-lg bg-[#243238]/65 hover:bg-rose-600 text-white/95 opacity-80 sm:opacity-0 sm:group-hover/card:opacity-100 focus:opacity-100 backdrop-blur-sm transition-all cursor-pointer shadow-sm"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => onOpen(org.id)}
+        className="folder-card group relative w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4b6b59] focus-visible:ring-offset-2 rounded-[26px] cursor-pointer"
+        aria-label={`Open ${org.name} folder`}
+      >
       {/* Hidden responsive clipPath definition for the sloped frosted-glass front pocket */}
       <svg className="absolute h-0 w-0 pointer-events-none" aria-hidden="true">
         <defs>
@@ -229,6 +245,7 @@ export const OrgFolderCard: React.FC<OrgFolderCardProps> = ({ org, onOpen }) => 
           </div>
         </div>
       </div>
-    </button>
+      </button>
+    </div>
   );
 };

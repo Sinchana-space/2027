@@ -399,6 +399,321 @@ app.get('/api/github/:username', async (req, res) => {
   }
 });
 
+// ---------------------------------------------------------------------------
+// GSoC Organisation & GitHub Autofill Endpoints (no API keys required)
+// ---------------------------------------------------------------------------
+interface RawGsocOrg {
+  name?: string;
+  url?: string;
+  description?: string;
+  category?: string;
+  topics?: string[];
+  technologies?: string[];
+  irc_channel?: string;
+  contact_email?: string;
+  mailing_list?: string;
+  guide_url?: string;
+  ideas_url?: string;
+  years?: Record<string, unknown>;
+}
+
+export interface NormalizedGsocOrg {
+  name: string;
+  description: string;
+  category: string;
+  technologies: string[];
+  topics: string[];
+  latestYear: string;
+  url: string;
+  contactEmail: string;
+  mailingListUrl: string;
+  chatUrl: string;
+  guideUrl: string;
+  ideasUrl: string;
+}
+
+let gsocOrgsCache: { expiresAt: number; data: NormalizedGsocOrg[] } | null = null;
+const GSOC_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+function sanitizeHttpsOrHttpUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
+function cleanMailto(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const stripped = raw.trim().replace(/^mailto:/i, '').split('?')[0].trim();
+  return stripped.includes('@') ? stripped : '';
+}
+
+function formatTechLabel(raw: string): string {
+  const s = raw.trim();
+  if (!s) return '';
+  const lower = s.toLowerCase();
+  const known: Record<string, string> = {
+    'c': 'C',
+    'c++': 'C++',
+    'c#': 'C#',
+    'css': 'CSS',
+    'html': 'HTML',
+    'html5': 'HTML5',
+    'sql': 'SQL',
+    'php': 'PHP',
+    'ios': 'iOS',
+    'api': 'API',
+    'ai': 'AI',
+    'ml': 'ML',
+    'ros': 'ROS',
+    'gis': 'GIS',
+    'gpu': 'GPU',
+    'llvm': 'LLVM',
+    'qt': 'Qt',
+    'js': 'JavaScript',
+    'javascript': 'JavaScript',
+    'ts': 'TypeScript',
+    'typescript': 'TypeScript',
+    'nodejs': 'Node.js',
+    'node.js': 'Node.js',
+    'reactjs': 'React',
+    'react': 'React',
+    'nextjs': 'Next.js',
+    'opengl': 'OpenGL',
+    'opencv': 'OpenCV',
+    'mysql': 'MySQL',
+    'postgresql': 'PostgreSQL',
+    'graphql': 'GraphQL',
+    'fastapi': 'FastAPI',
+    'pytorch': 'PyTorch',
+    'tensorflow': 'TensorFlow',
+    'mongodb': 'MongoDB',
+    'github': 'GitHub',
+    'gitlab': 'GitLab',
+    'webgpu': 'WebGPU',
+    'webgl': 'WebGL',
+    'wasm': 'WebAssembly',
+  };
+  if (known[lower]) return known[lower];
+  return s.replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+async function getGsocOrgsIndex(): Promise<NormalizedGsocOrg[]> {
+  if (gsocOrgsCache && gsocOrgsCache.expiresAt > Date.now()) {
+    return gsocOrgsCache.data;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const upstream = await fetch('https://api.gsocorganizations.dev/organizations.json', {
+      headers: { Accept: 'application/json', 'User-Agent': 'PersonalGSoCPlanner/1.0' },
+      signal: controller.signal,
+    });
+    if (!upstream.ok) {
+      throw new Error(`GSoC API returned ${upstream.status}`);
+    }
+    const rawList = (await upstream.json()) as RawGsocOrg[];
+    if (!Array.isArray(rawList)) {
+      throw new Error('Unexpected GSoC directory format');
+    }
+
+    const normalized: NormalizedGsocOrg[] = rawList
+      .filter((o) => typeof o?.name === 'string' && o.name.trim().length > 0)
+      .map((o) => {
+        const yearKeys = o.years && typeof o.years === 'object' ? Object.keys(o.years).sort() : [];
+        const latestYear = yearKeys.length ? yearKeys[yearKeys.length - 1] : '';
+        const techs = Array.isArray(o.technologies)
+          ? o.technologies
+              .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+              .map(formatTechLabel)
+          : [];
+        const topics = Array.isArray(o.topics)
+          ? o.topics
+              .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+              .map(formatTechLabel)
+          : [];
+        return {
+          name: o.name!.trim(),
+          description: typeof o.description === 'string' ? o.description.trim() : '',
+          category: typeof o.category === 'string' ? o.category.trim() : '',
+          technologies: Array.from(new Set(techs)).slice(0, 12),
+          topics: Array.from(new Set(topics)).slice(0, 8),
+          latestYear,
+          url: sanitizeHttpsOrHttpUrl(o.url),
+          contactEmail: cleanMailto(o.contact_email),
+          mailingListUrl: sanitizeHttpsOrHttpUrl(o.mailing_list),
+          chatUrl: sanitizeHttpsOrHttpUrl(o.irc_channel),
+          guideUrl: sanitizeHttpsOrHttpUrl(o.guide_url),
+          ideasUrl: sanitizeHttpsOrHttpUrl(o.ideas_url),
+        };
+      });
+
+    gsocOrgsCache = { expiresAt: Date.now() + GSOC_CACHE_TTL_MS, data: normalized };
+    return normalized;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+app.get('/api/gsoc/search', async (req, res) => {
+  const q = String(req.query['q'] || '').trim().toLowerCase();
+  try {
+    const allOrgs = await getGsocOrgsIndex();
+    if (!q) {
+      const recent = [...allOrgs]
+        .sort((a, b) => b.latestYear.localeCompare(a.latestYear) || a.name.localeCompare(b.name))
+        .slice(0, 12);
+      res.json({ results: recent });
+      return;
+    }
+
+    const scored = allOrgs
+      .map((org) => {
+        const lowerName = org.name.toLowerCase();
+        let score = 0;
+        if (lowerName === q) score = 100;
+        else if (lowerName.startsWith(q)) score = 80;
+        else if (lowerName.includes(q)) score = 60;
+        else if (org.technologies.some((t) => t.toLowerCase().includes(q))) score = 35;
+        else if (org.topics.some((t) => t.toLowerCase().includes(q))) score = 25;
+        else if (org.description.toLowerCase().includes(q)) score = 15;
+        if (score > 0 && org.latestYear) {
+          score += Math.max(0, Number(org.latestYear) - 2015) * 0.5;
+        }
+        return { org, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || a.org.name.localeCompare(b.org.name))
+      .slice(0, 10)
+      .map((x) => x.org);
+
+    res.json({ results: scored });
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    res.status(502).json({
+      error: isAbort
+        ? 'GSoC directory took too long to respond.'
+        : 'Could not load the GSoC organisations directory right now.',
+    });
+  }
+});
+
+const GITHUB_REPO_PATTERN = /^[a-zA-Z0-9._-]{1,100}\/[a-zA-Z0-9._-]{1,100}$/;
+const ghRepoCache = new Map<string, CachedProfile>();
+
+function parseGitHubRepoSlug(raw: string): string | null {
+  const cleaned = raw
+    .trim()
+    .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/\/+$/, '');
+  const parts = cleaned.split('/').filter(Boolean);
+  if (parts.length < 2) return null;
+  const slug = `${parts[0]}/${parts[1]}`;
+  return GITHUB_REPO_PATTERN.test(slug) ? slug : null;
+}
+
+app.get('/api/gsoc/github', async (req, res) => {
+  const rawRepo = String(req.query['repo'] || '').trim();
+  const slug = parseGitHubRepoSlug(rawRepo);
+  if (!slug) {
+    res.status(400).json({ error: 'Enter a valid GitHub repo like "owner/repo" or full URL.' });
+    return;
+  }
+
+  const cacheKey = slug.toLowerCase();
+  const cached = ghRepoCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    res.json(cached.payload);
+    return;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'PersonalGSoCPlanner/1.0',
+  };
+
+  try {
+    const [repoRes, langRes] = await Promise.all([
+      fetch(`https://api.github.com/repos/${slug}`, { headers, signal: controller.signal }),
+      fetch(`https://api.github.com/repos/${slug}/languages`, { headers, signal: controller.signal }),
+    ]);
+
+    if (repoRes.status === 404) {
+      res.status(404).json({ error: `Repository "${slug}" was not found on GitHub.` });
+      return;
+    }
+    if (!repoRes.ok) {
+      res.status(502).json({ error: 'GitHub rate limit or temporary error. Try again shortly.' });
+      return;
+    }
+
+    const repoData = (await repoRes.json()) as {
+      full_name?: string;
+      name?: string;
+      description?: string | null;
+      html_url?: string;
+      homepage?: string | null;
+      language?: string | null;
+      topics?: string[];
+      default_branch?: string;
+    };
+
+    let languages: string[] = [];
+    if (langRes.ok) {
+      const langJson = (await langRes.json()) as Record<string, number>;
+      if (langJson && typeof langJson === 'object') {
+        languages = Object.entries(langJson)
+          .filter(([, bytes]) => typeof bytes === 'number' && bytes > 0)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(([lang]) => lang);
+      }
+    }
+    if (!languages.length && typeof repoData.language === 'string' && repoData.language) {
+      languages = [repoData.language];
+    }
+
+    const topics = Array.isArray(repoData.topics)
+      ? repoData.topics
+          .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+          .slice(0, 5)
+          .map(formatTechLabel)
+      : [];
+
+    const payload = {
+      repo: repoData.full_name || slug,
+      name: typeof repoData.name === 'string' ? repoData.name : slug.split('/')[1],
+      description: typeof repoData.description === 'string' ? repoData.description.trim() : '',
+      githubUrl: sanitizeGitHubUrl(repoData.html_url) || `https://github.com/${slug}`,
+      homepage: sanitizeHttpsOrHttpUrl(repoData.homepage),
+      technologies: Array.from(new Set([...languages, ...topics])).slice(0, 10),
+      defaultBranch: typeof repoData.default_branch === 'string' ? repoData.default_branch : 'main',
+    };
+
+    ghRepoCache.set(cacheKey, { expiresAt: Date.now() + GITHUB_CACHE_TTL_MS, payload });
+    res.json(payload);
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    res.status(502).json({
+      error: isAbort
+        ? 'GitHub took too long to respond.'
+        : 'Could not reach GitHub right now.',
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 async function start() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
