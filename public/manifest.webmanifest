@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "GSoC Planner Dashboard",
+  "short_name": "GSoC Plan",
+  "description": "Personal GSoC planning dashboard for tasks, calendar, Gmail updates, organisations, habits, journal, and workouts.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f4f1ec",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

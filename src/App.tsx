@@ -12,6 +12,7 @@ import { WorkoutView } from './components/views/WorkoutView';
 import { LeetCodeView } from './components/views/LeetCodeView';
 import { JobsView } from './components/views/JobsView';
 import { BackupModal } from './components/shared/BackupModal';
+import { ConfettiBurst } from './components/shared/ConfettiBurst';
 import {
   clearAccessToken,
   googleSignIn,
@@ -177,6 +178,8 @@ export default function App() {
     parseHash()
   );
   const [showBackup, setShowBackup] = useState(false);
+  const [confetti, setConfetti] = useState<{ id: number; message: string } | null>(null);
+  const clearConfetti = useCallback(() => setConfetti(null), []);
   const [customAvatar, setCustomAvatar] = useState<string | null>(() => loadCustomAvatar());
 
   // Google Workspace Auth state (access token held in memory only)
@@ -670,10 +673,31 @@ export default function App() {
       if (!target) return;
       const nextDone = target.d ? 0 : 1;
       const completed = Boolean(nextDone);
+      const nextTasks = latestStateRef.current.tp.map((item, k) =>
+        k === idx ? { ...item, d: nextDone } : item
+      );
       setState((prev) => ({
         ...prev,
         tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: nextDone } : item)),
       }));
+
+      // Celebrate with confetti when checking off the final task!
+      if (completed && nextTasks.length > 0) {
+        const allDone = nextTasks.every((item) => Boolean(item.d));
+        const todayIso = isoDate();
+        const isTodayTask = (due?: string) => !due || due === 'Today' || due === todayIso;
+        const todayTasks = nextTasks.filter((item) => isTodayTask(item.due));
+        const allTodayDone =
+          isTodayTask(target.due) &&
+          todayTasks.length > 0 &&
+          todayTasks.every((item) => Boolean(item.d));
+
+        if (allDone) {
+          setConfetti({ id: Date.now(), message: 'All tasks done! Way to go!' });
+        } else if (allTodayDone) {
+          setConfetti({ id: Date.now(), message: 'Today’s tasks are all done!' });
+        }
+      }
       if (target.googleTaskId) {
         const taskId = target.googleTaskId;
         const listId = target.googleTaskListId || '@default';
@@ -1107,6 +1131,12 @@ export default function App() {
           onSaveCustomAvatar={handleSaveCustomAvatar}
         />
       )}
+
+      <ConfettiBurst
+        triggerId={confetti?.id ?? null}
+        message={confetti?.message ?? ''}
+        onComplete={clearConfetti}
+      />
     </div>
   );
 }
