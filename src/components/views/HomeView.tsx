@@ -187,33 +187,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Hero Banner */}
       <HeroBanner>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#e3ecee]/95">
+          <div className="min-w-0 flex-1 flex flex-col justify-center gap-3.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/90">
               <span>{fullDateLabel}</span>
               <span className="opacity-50">·</span>
               <span className="font-semibold text-white">GSoC 2027</span>
-              <span className="opacity-50">·</span>
-              <a
-                href={`https://mail.google.com/mail/?authuser=${encodeURIComponent(state.ownerEmail)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[#f2eee7] hover:text-white underline-offset-2 hover:underline"
-              >
-                <Mail className="w-3 h-3" />
-                {state.ownerEmail}
-              </a>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-2">
-              Hey {state.ownerName}, happy {now.toLocaleDateString('en-US', { weekday: 'long' })}
-            </h1>
-            <p className="text-sm text-[#f2eee7]/90 mt-1">
-              2027 personal dashboard · Frosted GSoC folders, mailing lists &amp; workout split
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => taskInputRef.current?.focus()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 hover:bg-white/25 px-3 py-2 text-xs font-medium text-white cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 New Task
@@ -221,7 +205,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowLinkForm((s) => !s)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 hover:bg-white/25 px-3 py-2 text-xs font-medium text-white cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Quick Link
@@ -231,7 +215,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onClick={() =>
                   onUpdateState((prev) => ({ ...prev, water: Math.min(8, prev.water + 1) }))
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 hover:bg-white/25 px-3 py-2 text-xs font-medium text-white cursor-pointer"
               >
                 <Droplets className="w-3.5 h-3.5" />
                 Log Water
@@ -243,7 +227,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   setSavedText('Saved');
                   setTimeout(() => setSavedText('Save'), 1400);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#c5d7dc]/40 bg-[#7fa1ab]/25 hover:bg-[#7fa1ab]/35 px-3 py-2 text-xs font-medium text-[#f2eee7] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/20 hover:bg-white/30 px-3 py-2 text-xs font-medium text-white cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {savedText}
@@ -251,7 +235,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenBackup}
-                className="rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 px-3 py-2 text-xs font-medium text-[#f2eee7] cursor-pointer"
+                className="rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-medium text-white cursor-pointer"
               >
                 Backup / Restore
               </button>
@@ -259,20 +243,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenBackup}
-              title="Change profile photo"
-              aria-label="Change profile photo"
-              className="hidden lg:block rounded-full cursor-pointer hover:ring-2 hover:ring-white/60 transition-all"
-            >
-              <img
-                src={avatarUrl}
-                alt="Profile"
-                referrerPolicy="no-referrer"
-                className="h-9 w-9 rounded-full object-cover border border-white/30"
-              />
-            </button>
+            <div className="flex items-center gap-3">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white whitespace-nowrap">
+                Happy {now.toLocaleDateString('en-US', { weekday: 'long' })}
+              </h1>
+              <button
+                type="button"
+                onClick={onOpenBackup}
+                title="Change profile photo"
+                aria-label="Change profile photo"
+                className="hidden lg:block rounded-full cursor-pointer hover:ring-2 hover:ring-white/60 transition-all"
+              >
+                <img
+                  src={avatarUrl}
+                  alt="Profile"
+                  referrerPolicy="no-referrer"
+                  className="h-9 w-9 rounded-full object-cover border border-white/40"
+                />
+              </button>
+            </div>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3 w-full sm:w-auto">
               <ProgressRing
                 title="Today’s Tasks"
