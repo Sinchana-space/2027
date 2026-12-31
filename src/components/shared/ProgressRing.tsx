@@ -23,14 +23,14 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const strokeDashoffset = circumference - (clamped / 100) * circumference;
 
   return (
-    <div className="flex flex-col items-center justify-between rounded-xl border border-white/20 bg-white/[0.1] px-3.5 py-3 backdrop-blur-sm min-w-[104px]">
-      <span className="text-[11px] font-medium text-[#f2eee7] whitespace-nowrap mb-1.5">
+    <div className="flex flex-col items-center justify-between rounded-xl border border-white/30 bg-white/18 px-3.5 py-3 backdrop-blur-sm min-w-[104px] shadow-sm">
+      <span className="text-[11px] font-semibold text-white whitespace-nowrap mb-1.5">
         {title}
       </span>
       <div className="relative flex items-center justify-center w-[68px] h-[68px]">
         <svg className="w-[68px] h-[68px] -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
           <circle
-            stroke="rgba(255,255,255,0.18)"
+            stroke="rgba(255,255,255,0.28)"
             fill="transparent"
             strokeWidth={stroke}
             r={normalizedRadius}
@@ -56,7 +56,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           {centerLabel ?? `${clamped}%`}
         </span>
       </div>
-      <span className="text-[11px] text-[#dfe8e5] mt-1.5 whitespace-nowrap tabular-nums">
+      <span className="text-[11px] font-medium text-white/95 mt-1.5 whitespace-nowrap tabular-nums">
         {subtitle}
       </span>
     </div>

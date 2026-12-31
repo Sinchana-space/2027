@@ -506,8 +506,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onClick={() => setTaskTab(i as 0 | 1)}
                 className={`flex-1 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   taskTab === i
-                    ? 'border-[#4b6b59] text-[#243238]'
-                    : 'border-transparent text-[#56656c] hover:text-[#243238]'
+                    ? 'border-[#0891b2] text-[#0e7490] bg-[#e0f2fe]/35 rounded-t-md'
+                    : 'border-transparent text-[#56656c] hover:text-[#0e7490]'
                 }`}
               >
                 {label}

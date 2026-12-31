@@ -144,8 +144,8 @@ export const TasksView: React.FC<TasksViewProps> = ({
                   onClick={() => setFilter(f)}
                   className={`rounded-md px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                     filter === f
-                      ? 'bg-[#e5ede8] text-[#3b5547] font-semibold'
-                      : 'text-[#56656c] hover:bg-[#eae7e0]'
+                      ? 'bg-[#d1fae5] text-[#065f46] font-semibold ring-1 ring-inset ring-[#10b981]/30'
+                      : 'text-[#4d6359] hover:bg-[#ecfdf5]'
                   }`}
                 >
                   {f}
