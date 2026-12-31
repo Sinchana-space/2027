@@ -2,9 +2,11 @@ import { getApps, initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   User,
+  browserLocalPersistence,
   getAuth,
   getRedirectResult,
   onAuthStateChanged,
+  setPersistence,
   signInWithPopup,
   signInWithRedirect,
 } from 'firebase/auth';
@@ -20,17 +22,25 @@ export const GOOGLE_SCOPES = [
 const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
-const provider = new GoogleAuthProvider();
-for (const scope of GOOGLE_SCOPES) {
-  provider.addScope(scope);
-}
-provider.setCustomParameters({
-  login_hint: 'sinchanas.space@gmail.com',
-  prompt: 'select_account',
+// Explicitly persist Firebase sign-in across tab closes and browser reopens
+const persistenceReady = setPersistence(auth, browserLocalPersistence).catch(() => {
+  // Ignore if restricted storage environment prevents explicit persistence override
 });
 
+const buildProvider = (loginHint?: string | null, forceAccountPicker = true) => {
+  const provider = new GoogleAuthProvider();
+  for (const scope of GOOGLE_SCOPES) {
+    provider.addScope(scope);
+  }
+  const params: Record<string, string> = {};
+  if (loginHint) params.login_hint = loginHint;
+  if (forceAccountPicker) params.prompt = 'select_account';
+  provider.setCustomParameters(params);
+  return provider;
+};
+
 let isSigningIn = false;
-// Strictly keep the OAuth access token in memory only (never localStorage/sessionStorage)
+// Keep the short-lived Google Workspace OAuth access token in memory only (never localStorage)
 let cachedAccessToken: string | null = null;
 
 const isInIframe = (): boolean => {
@@ -47,7 +57,8 @@ export const initAuth = (
   onAuthError?: (err: unknown) => void
 ) => {
   // Capture OAuth access token when returning from a redirect sign-in (top-level windows)
-  void getRedirectResult(auth)
+  void persistenceReady
+    .then(() => getRedirectResult(auth))
     .then((result) => {
       if (!result) return;
       const credential = GoogleAuthProvider.credentialFromResult(result);
@@ -74,6 +85,12 @@ export const googleSignIn = async (): Promise<{
   user: User;
   accessToken: string | null;
 } | null> => {
+  await persistenceReady;
+
+  const existingEmail = auth.currentUser?.email || 'sinchanas.space@gmail.com';
+  const isReconnect = Boolean(auth.currentUser);
+  const provider = buildProvider(existingEmail, !isReconnect);
+
   const canOpenPopup = typeof window !== 'undefined' && typeof window.open === 'function';
 
   if (!canOpenPopup) {

@@ -592,7 +592,7 @@ export const OrgWorkspaceView: React.FC<OrgWorkspaceViewProps> = ({
   return (
     <div className="flex flex-col gap-4">
       {/* Dark Emerald Aurora Hero Banner */}
-      <HeroBanner>
+      <HeroBanner variant="org">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
             {/* Breadcrumb back button */}

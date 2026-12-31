@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Cloud, Download, Mail, RefreshCw, RotateCcw, Upload, X } from 'lucide-react';
+import { Camera, Cloud, Download, Mail, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { PlannerState } from '../../types/planner';
 import { isoDate } from '../../data/defaultState';
 import { MailIconImg } from '../../data/brandIcons';
@@ -18,6 +18,10 @@ interface BackupModalProps {
   onGoogleSignIn?: () => void;
   isGoogleSigningIn?: boolean;
   googleAuthNotice?: string | null;
+  avatarUrl?: string;
+  hasCustomAvatar?: boolean;
+  googlePhotoUrl?: string | null;
+  onSaveCustomAvatar?: (dataUrl: string | null) => boolean | void;
 }
 
 export const BackupModal: React.FC<BackupModalProps> = ({
@@ -34,12 +38,123 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   onGoogleSignIn,
   isGoogleSigningIn,
   googleAuthNotice,
+  avatarUrl,
+  hasCustomAvatar = false,
+  googlePhotoUrl = null,
+  onSaveCustomAvatar,
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [photoMsg, setPhotoMsg] = useState<{ text: string; isError?: boolean } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [ownerName, setOwnerName] = useState(state.ownerName || 'Sinchana');
   const [ownerEmail, setOwnerEmail] = useState(state.ownerEmail || 'sinchanas.space@gmail.com');
+
+  const saveCroppedAvatar = (img: HTMLImageElement) => {
+    const size = 180;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Could not process image in this browser.');
+    }
+    const minSide = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const sx = (w - minSide) / 2;
+    const sy = (h - minSide) / 2;
+    ctx.fillStyle = '#fbf9f5';
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+    if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+      throw new Error('Could not encode image.');
+    }
+    const saved = onSaveCustomAvatar?.(dataUrl);
+    if (saved === false) {
+      setPhotoMsg({
+        text: 'Photo shown for now, but browser storage is full so it may not persist after closing.',
+        isError: true,
+      });
+    } else {
+      setPhotoMsg({ text: 'Profile photo updated everywhere!' });
+    }
+  };
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file || !onSaveCustomAvatar) return;
+
+    const lowerName = (file.name || '').toLowerCase();
+    const looksLikeImage =
+      !file.type ||
+      file.type.startsWith('image/') ||
+      /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(lowerName);
+
+    if (!looksLikeImage) {
+      setPhotoMsg({ text: 'Please choose an image file (JPG, PNG, or WebP).', isError: true });
+      input.value = '';
+      return;
+    }
+
+    setPhotoMsg({ text: 'Updating photo...' });
+
+    const fallbackWithFileReader = () => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            saveCroppedAvatar(img);
+          } catch (err) {
+            setPhotoMsg({
+              text: err instanceof Error ? err.message : 'Could not save this image. Try a JPG or PNG.',
+              isError: true,
+            });
+          } finally {
+            input.value = '';
+          }
+        };
+        img.onerror = () => {
+          setPhotoMsg({
+            text: 'Could not read that image format. Try a JPG or PNG photo.',
+            isError: true,
+          });
+          input.value = '';
+        };
+        img.src = String(reader.result);
+      };
+      reader.onerror = () => {
+        setPhotoMsg({ text: 'Could not open that file.', isError: true });
+        input.value = '';
+      };
+      reader.readAsDataURL(file);
+    };
+
+    try {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          saveCroppedAvatar(img);
+          input.value = '';
+        } catch {
+          fallbackWithFileReader();
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        fallbackWithFileReader();
+      };
+      img.src = objectUrl;
+    } catch {
+      fallbackWithFileReader();
+    }
+  };
 
   const handleSaveAccount = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,9 +218,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] shadow-xl p-5 space-y-4">
+      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] shadow-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-[#243238]">Account & Workspace Data</h3>
+          <h3 className="text-base font-bold text-[#243238]">Account &amp; Workspace Data</h3>
           <button
             type="button"
             onClick={onClose}
@@ -115,6 +230,69 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Profile Photo Picker */}
+        {onSaveCustomAvatar && (
+          <div className="rounded-xl border border-[#dfd9cf] bg-[#f4f2ec] p-3 space-y-2">
+            <div className="flex items-center gap-3">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={ownerName}
+                  referrerPolicy="no-referrer"
+                  className="h-12 w-12 rounded-full object-cover border-2 border-white shadow-sm shrink-0"
+                />
+              ) : (
+                <div className="h-12 w-12 rounded-full bg-[#e5ede8] flex items-center justify-center shrink-0">
+                  <Camera className="w-5 h-5 text-[#4b6b59]" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-[#243238]">Profile Photo</div>
+                <div className="text-[11px] text-[#56656c] truncate">
+                  {hasCustomAvatar
+                    ? 'Custom photo saved in this browser'
+                    : googlePhotoUrl
+                    ? 'Using your Google account photo'
+                    : 'Upload your photo for the sidebar & banner'}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <label className="relative inline-flex items-center gap-1 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-2.5 py-1.5 text-[11px] font-semibold text-white cursor-pointer whitespace-nowrap">
+                  <Camera className="w-3 h-3" />
+                  {hasCustomAvatar ? 'Change' : 'Upload'}
+                  <input
+                    type="file"
+                    accept="image/*,image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarUpload}
+                    className="sr-only"
+                  />
+                </label>
+                {hasCustomAvatar && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSaveCustomAvatar(null);
+                      setPhotoMsg({
+                        text: googlePhotoUrl ? 'Switched back to your Google photo.' : 'Custom photo removed.',
+                      });
+                    }}
+                    aria-label="Remove custom photo"
+                    title={googlePhotoUrl ? 'Use Google photo' : 'Reset photo'}
+                    className="rounded-lg border border-[#d7d1c7] bg-white hover:bg-rose-50 hover:text-rose-700 p-1.5 text-[#56656c] cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+            {photoMsg && (
+              <p className={`text-[11px] font-medium ${photoMsg.isError ? 'text-rose-700' : 'text-[#3b5547]'}`}>
+                {photoMsg.text}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Connected Email Form */}
         <form

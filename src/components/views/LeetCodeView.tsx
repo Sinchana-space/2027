@@ -339,7 +339,7 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
   return (
     <div className="flex flex-col gap-4">
       {/* Hero Banner */}
-      <HeroBanner>
+      <HeroBanner variant="leetcode">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#e3ecee]/95">

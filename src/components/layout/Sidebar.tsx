@@ -215,9 +215,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={onOpenSettings}
-          aria-label="Backup and settings"
-          className="inline-flex items-center justify-center rounded-lg p-2 text-[#56656c] hover:bg-[#eae7e0] shrink-0 cursor-pointer"
+          aria-label="Profile photo, backup and settings"
+          className="inline-flex items-center gap-1.5 rounded-lg p-1 text-[#56656c] hover:bg-[#eae7e0] shrink-0 cursor-pointer"
         >
+          <img
+            src={avatarUrl}
+            alt={ownerName}
+            referrerPolicy="no-referrer"
+            className="h-6 w-6 rounded-full object-cover border border-[#dfd9cf]"
+          />
           <Settings className="w-4 h-4" />
         </button>
       </div>

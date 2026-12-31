@@ -259,12 +259,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
-            <img
-              src={avatarUrl}
-              alt="Profile"
-              referrerPolicy="no-referrer"
-              className="hidden lg:block h-8 w-8 rounded-full object-cover border border-white/25"
-            />
+            <button
+              type="button"
+              onClick={onOpenBackup}
+              title="Change profile photo"
+              aria-label="Change profile photo"
+              className="hidden lg:block rounded-full cursor-pointer hover:ring-2 hover:ring-white/60 transition-all"
+            >
+              <img
+                src={avatarUrl}
+                alt="Profile"
+                referrerPolicy="no-referrer"
+                className="h-9 w-9 rounded-full object-cover border border-white/30"
+              />
+            </button>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3 w-full sm:w-auto">
               <ProgressRing
                 title="Today’s Tasks"
@@ -457,6 +465,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         lastSynced={workspaceLastSynced}
         onSyncNow={onSyncWorkspace}
         state={state}
+        avatarUrl={avatarUrl}
       />
 
       {/* Row 1: To-Do | Calendar | Quick Links */}
@@ -744,6 +753,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onTokenExpired={onGoogleTokenExpired}
         hideSignedOutPrompt
         hideSignOutButton
+        avatarUrl={avatarUrl}
       />
 
       {/* Row 2: Habits & Water | Contributions | Daily Journal | GSoC Folders quick launcher */}

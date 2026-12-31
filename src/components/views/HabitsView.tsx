@@ -89,7 +89,7 @@ export const HabitsView: React.FC<HabitsViewProps> = ({ state, onUpdateState }) 
 
   return (
     <div className="space-y-4">
-      <HeroBanner>
+      <HeroBanner variant="habits">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2">
             <p className="text-xs font-medium text-[#e3ecee]/85 uppercase tracking-[0.08em]">

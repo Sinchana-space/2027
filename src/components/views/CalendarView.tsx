@@ -23,6 +23,7 @@ interface CalendarViewProps {
   onGoogleSignIn?: () => void;
   onGoogleSignOut?: () => void;
   onGoogleTokenExpired?: () => void;
+  avatarUrl?: string;
 }
 
 const EVENT_COLORS: Record<EventType, { bg: string; bar: string; text: string }> = {
@@ -59,6 +60,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onGoogleSignIn,
   onGoogleSignOut,
   onGoogleTokenExpired,
+  avatarUrl,
 }) => {
   const now = isoDate();
   const [view, setView] = useState<'Month' | 'Week' | 'Day'>('Month');
@@ -144,7 +146,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <HeroBanner>
+      <HeroBanner variant="calendar">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-xs font-medium text-[#e3ecee]/90">Time Blocking</p>
@@ -444,6 +446,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         onSignIn={() => onGoogleSignIn?.()}
         onSignOut={() => onGoogleSignOut?.()}
         onTokenExpired={() => onGoogleTokenExpired?.()}
+        avatarUrl={avatarUrl}
       />
     </div>
   );

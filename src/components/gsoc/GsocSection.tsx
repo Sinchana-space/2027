@@ -301,7 +301,7 @@ export const GsocSection: React.FC<GsocSectionProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* Shelf Hero Banner */}
-      <HeroBanner>
+      <HeroBanner variant="gsoc">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-[#e3ecee]/90 mb-1">

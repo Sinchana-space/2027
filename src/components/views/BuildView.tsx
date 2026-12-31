@@ -301,7 +301,7 @@ export const BuildView: React.FC<BuildViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <HeroBanner>
+      <HeroBanner variant="build">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2">
             <p className="text-xs font-medium text-[#e3ecee]/85 uppercase tracking-[0.08em]">

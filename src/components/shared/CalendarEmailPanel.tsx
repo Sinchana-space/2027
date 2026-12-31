@@ -21,6 +21,7 @@ interface CalendarEmailPanelProps {
   onTokenExpired: () => void;
   hideSignedOutPrompt?: boolean;
   hideSignOutButton?: boolean;
+  avatarUrl?: string;
 }
 
 const formatShortDate = (raw: string): string => {
@@ -41,6 +42,7 @@ export const CalendarEmailPanel: React.FC<CalendarEmailPanelProps> = ({
   onTokenExpired,
   hideSignedOutPrompt = false,
   hideSignOutButton = false,
+  avatarUrl,
 }) => {
   const [emails, setEmails] = useState<GmailMessageSummary[]>([]);
   const [mailQuery, setMailQuery] = useState('');
@@ -110,6 +112,32 @@ export const CalendarEmailPanel: React.FC<CalendarEmailPanelProps> = ({
 
   if (!user || !accessToken) {
     if (hideSignedOutPrompt) return null;
+    if (user && !accessToken) {
+      return (
+        <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <MailIconImg className="w-7 h-7 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-[#243238]">Gmail &amp; Email Updates</h2>
+                <p className="text-xs text-[#56656c] mt-0.5 max-w-xl">
+                  Still signed in as <span className="font-medium text-[#243238]">{user.email || ownerEmail}</span>. Click refresh to load your latest emails and drafts.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onSignIn}
+              disabled={isSigningIn}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSigningIn ? 'animate-spin' : ''}`} />
+              {isSigningIn ? 'Connecting...' : 'Refresh Gmail'}
+            </button>
+          </div>
+        </section>
+      );
+    }
     return (
       <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -149,9 +177,9 @@ export const CalendarEmailPanel: React.FC<CalendarEmailPanelProps> = ({
     <section className="rounded-2xl border border-[#dfd9cf] bg-[#fbf9f5] p-5 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
-          {user.photoURL ? (
+          {avatarUrl || user.photoURL ? (
             <img
-              src={user.photoURL}
+              src={avatarUrl || user.photoURL || undefined}
               alt={user.displayName || user.email || 'Google account'}
               referrerPolicy="no-referrer"
               className="h-8 w-8 rounded-full object-cover border border-[#dfd9cf] shrink-0"

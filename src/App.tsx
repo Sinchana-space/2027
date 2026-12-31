@@ -33,10 +33,14 @@ import {
   toggleGoogleTaskStatus,
 } from './services/googleWorkspace';
 import {
+  PendingGoogleTaskQueue,
   endOfCurrentWeekIso,
   getFourWeekWindow,
+  getMergeOptionsFromQueue,
+  loadPendingTaskQueue,
   mergeGoogleEvents,
   mergeGoogleTasks,
+  savePendingTaskQueue,
 } from './services/googleSyncHelpers';
 import {
   createDefaultState,
@@ -46,7 +50,39 @@ import {
 } from './data/defaultState';
 import { EventType, NavPage, OrgFolder, PlannerState, Priority } from './types/planner';
 
-const AVATAR_URL = '/src/assets/images/user_avatar_1798562811464.jpg';
+import defaultAvatarImg from './assets/images/user_avatar_1798562811464.jpg';
+
+const CUSTOM_AVATAR_KEY = 'gsoc_custom_avatar';
+const PLANNER_DIRTY_KEY = 'gsoc_planner_dirty';
+
+const loadCustomAvatar = (): string | null => {
+  try {
+    const raw = localStorage.getItem(CUSTOM_AVATAR_KEY);
+    return raw && raw.startsWith('data:image/') ? raw : null;
+  } catch {
+    return null;
+  }
+};
+
+const isPlannerDirty = (): boolean => {
+  try {
+    return localStorage.getItem(PLANNER_DIRTY_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const setPlannerDirty = (dirty: boolean): void => {
+  try {
+    if (dirty) {
+      localStorage.setItem(PLANNER_DIRTY_KEY, '1');
+    } else {
+      localStorage.removeItem(PLANNER_DIRTY_KEY);
+    }
+  } catch {
+    // Ignore storage quota issues
+  }
+};
 
 const VALID_PAGES: NavPage[] = [
   'home',
@@ -141,16 +177,36 @@ export default function App() {
     parseHash()
   );
   const [showBackup, setShowBackup] = useState(false);
+  const [customAvatar, setCustomAvatar] = useState<string | null>(() => loadCustomAvatar());
 
   // Google Workspace Auth state (access token held in memory only)
   const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [googleToken, setGoogleToken] = useState<string | null>(null);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [googleAuthNotice, setGoogleAuthNotice] = useState<string | null>(null);
+
+  const avatarUrl = customAvatar || googleUser?.photoURL || defaultAvatarImg;
+
+  const handleSaveCustomAvatar = useCallback((dataUrl: string | null): boolean => {
+    setCustomAvatar(dataUrl);
+    try {
+      if (dataUrl) {
+        localStorage.setItem(CUSTOM_AVATAR_KEY, dataUrl);
+      } else {
+        localStorage.removeItem(CUSTOM_AVATAR_KEY);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
   const [isWorkspaceSyncing, setIsWorkspaceSyncing] = useState(false);
   const [workspaceSyncError, setWorkspaceSyncError] = useState<string | null>(null);
   const [workspaceLastSynced, setWorkspaceLastSynced] = useState<string | null>(null);
   const lastWorkspaceSyncTokenRef = useRef<string | null>(null);
+  const lastWorkspaceSyncAtRef = useRef<number>(0);
+  const syncInFlightRef = useRef<boolean>(false);
+  const pendingQueueRef = useRef<PendingGoogleTaskQueue>(loadPendingTaskQueue());
 
   // Free Firestore cloud sync state
   const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('idle');
@@ -208,20 +264,35 @@ export default function App() {
       try {
         const cloudState = await loadCloudPlannerState(uid);
         if (cancelled) return;
+        const localSnapshot = latestStateRef.current;
+        const localSerialized = JSON.stringify(localSnapshot);
         if (cloudState) {
-          const serialized = JSON.stringify(cloudState);
-          lastSyncedJsonRef.current = serialized;
-          cloudReadyUidRef.current = uid;
-          setState(cloudState);
-          savePlannerState(cloudState);
-          setCloudStatus('synced');
-          setCloudLastSynced(new Date().toISOString());
-          setCloudLoadedForUid(uid);
+          const cloudSerialized = JSON.stringify(cloudState);
+          if (isPlannerDirty() && localSerialized !== cloudSerialized) {
+            // Preserve unsaved local edits made before the last tab close/refresh
+            await saveCloudPlannerState(uid, localSnapshot);
+            if (cancelled) return;
+            lastSyncedJsonRef.current = localSerialized;
+            setPlannerDirty(false);
+            cloudReadyUidRef.current = uid;
+            setCloudStatus('synced');
+            setCloudLastSynced(new Date().toISOString());
+            setCloudLoadedForUid(uid);
+          } else {
+            lastSyncedJsonRef.current = cloudSerialized;
+            setPlannerDirty(false);
+            cloudReadyUidRef.current = uid;
+            setState(cloudState);
+            savePlannerState(cloudState);
+            setCloudStatus('synced');
+            setCloudLastSynced(new Date().toISOString());
+            setCloudLoadedForUid(uid);
+          }
         } else {
-          const localSnapshot = latestStateRef.current;
           await saveCloudPlannerState(uid, localSnapshot);
           if (cancelled) return;
-          lastSyncedJsonRef.current = JSON.stringify(localSnapshot);
+          lastSyncedJsonRef.current = localSerialized;
+          setPlannerDirty(false);
           cloudReadyUidRef.current = uid;
           setCloudStatus('synced');
           setCloudLastSynced(new Date().toISOString());
@@ -245,12 +316,54 @@ export default function App() {
     };
   }, [googleUser?.uid]);
 
-  // Debounced Firestore sync (never writes on every keystroke)
-  useEffect(() => {
-    const uid = googleUser?.uid;
+  const flushCloudSave = useCallback((uidOverride?: string) => {
+    const uid = uidOverride || googleUser?.uid;
     if (!uid || cloudReadyUidRef.current !== uid) return;
 
+    const snapshot = latestStateRef.current;
+    const serialized = JSON.stringify(snapshot);
+    if (serialized === lastSyncedJsonRef.current) {
+      setPlannerDirty(false);
+      return;
+    }
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+
+    setCloudStatus('saving');
+    setCloudError(null);
+    saveCloudPlannerState(uid, snapshot)
+      .then(() => {
+        lastSyncedJsonRef.current = serialized;
+        if (JSON.stringify(latestStateRef.current) === serialized) {
+          setPlannerDirty(false);
+        }
+        setCloudStatus('synced');
+        setCloudLastSynced(new Date().toISOString());
+      })
+      .catch((err) => {
+        setPlannerDirty(true);
+        setCloudStatus('error');
+        setCloudError(
+          formatCloudError(
+            err,
+            'Cloud save paused. Changes are safely saved in this browser.'
+          )
+        );
+      });
+  }, [googleUser?.uid]);
+
+  // Fast debounced Firestore sync (500ms) + dirty flag so edits never get overwritten on reopen
+  useEffect(() => {
     const serialized = JSON.stringify(state);
+    if (lastSyncedJsonRef.current !== null && serialized !== lastSyncedJsonRef.current) {
+      setPlannerDirty(true);
+    }
+
+    const uid = googleUser?.uid;
+    if (!uid || cloudReadyUidRef.current !== uid) return;
     if (serialized === lastSyncedJsonRef.current) return;
 
     if (saveTimerRef.current) {
@@ -258,31 +371,37 @@ export default function App() {
     }
 
     saveTimerRef.current = setTimeout(() => {
-      setCloudStatus('saving');
-      setCloudError(null);
-      saveCloudPlannerState(uid, state)
-        .then(() => {
-          lastSyncedJsonRef.current = serialized;
-          setCloudStatus('synced');
-          setCloudLastSynced(new Date().toISOString());
-        })
-        .catch((err) => {
-          setCloudStatus('error');
-          setCloudError(
-            formatCloudError(
-              err,
-              'Cloud save paused. Changes are safely saved in this browser.'
-            )
-          );
-        });
-    }, 2500);
+      saveTimerRef.current = null;
+      flushCloudSave(uid);
+    }, 500);
 
     return () => {
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
       }
     };
-  }, [state, googleUser?.uid]);
+  }, [state, googleUser?.uid, flushCloudSave]);
+
+  // Flush any pending Firestore save immediately when hiding, switching, or closing the app
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') {
+        flushCloudSave();
+      }
+    };
+    const onPageHide = () => {
+      flushCloudSave();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('beforeunload', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('beforeunload', onPageHide);
+    };
+  }, [flushCloudSave]);
 
   const handleManualCloudSync = useCallback(async () => {
     const uid = googleUser?.uid;
@@ -295,12 +414,17 @@ export default function App() {
     setCloudError(null);
     try {
       const current = latestStateRef.current;
+      const serialized = JSON.stringify(current);
       await saveCloudPlannerState(uid, current);
-      lastSyncedJsonRef.current = JSON.stringify(current);
+      lastSyncedJsonRef.current = serialized;
+      if (JSON.stringify(latestStateRef.current) === serialized) {
+        setPlannerDirty(false);
+      }
       cloudReadyUidRef.current = uid;
       setCloudStatus('synced');
       setCloudLastSynced(new Date().toISOString());
     } catch (err) {
+      setPlannerDirty(true);
       setCloudStatus('error');
       setCloudError(
         formatCloudError(
@@ -354,13 +478,114 @@ export default function App() {
     setGoogleAuthNotice('Your Google session expired. Please sign in again to continue syncing.');
   }, []);
 
+  const flushPendingGoogleTasks = useCallback(
+    async (token: string): Promise<string[]> => {
+      const errors: string[] = [];
+
+      // 1. Deletes first so deleted tasks never reappear
+      const deleteEntries = Object.entries(pendingQueueRef.current.deletes);
+      for (const [taskId, op] of deleteEntries) {
+        try {
+          await deleteGoogleTask(token, taskId, op.listId || '@default');
+          if (pendingQueueRef.current.deletes[taskId]?.updatedAt === op.updatedAt) {
+            delete pendingQueueRef.current.deletes[taskId];
+            savePendingTaskQueue(pendingQueueRef.current);
+          }
+        } catch (err) {
+          if (err instanceof WorkspaceAuthError) throw err;
+          errors.push(err instanceof Error ? err.message : 'Could not delete task on Google.');
+        }
+      }
+
+      // 2. Toggles next
+      const toggleEntries = Object.entries(pendingQueueRef.current.toggles);
+      for (const [taskId, op] of toggleEntries) {
+        try {
+          await toggleGoogleTaskStatus(token, taskId, op.completed, op.listId || '@default');
+          if (pendingQueueRef.current.toggles[taskId]?.updatedAt === op.updatedAt) {
+            delete pendingQueueRef.current.toggles[taskId];
+            savePendingTaskQueue(pendingQueueRef.current);
+          }
+        } catch (err) {
+          if (err instanceof WorkspaceAuthError) throw err;
+          errors.push(err instanceof Error ? err.message : 'Could not update task on Google.');
+        }
+      }
+
+      // 3. Queued adds last
+      const addsCopy = [...pendingQueueRef.current.adds];
+      for (const op of addsCopy) {
+        try {
+          const created = await createGoogleTask(token, { title: op.title, dueDate: op.dueDate });
+          const stillQueued = pendingQueueRef.current.adds.some((a) => a.tempKey === op.tempKey);
+          pendingQueueRef.current.adds = pendingQueueRef.current.adds.filter(
+            (a) => a.tempKey !== op.tempKey
+          );
+          savePendingTaskQueue(pendingQueueRef.current);
+
+          if (!stillQueued) {
+            // Task was deleted locally while being queued — clean up remote copy
+            await deleteGoogleTask(token, created.id, created.listId || '@default').catch(() => {});
+            continue;
+          }
+
+          const listId = created.listId || '@default';
+          const localMatch = latestStateRef.current.tp.find(
+            (item) => !item.googleTaskId && item.n === op.title && item.due === op.due
+          );
+          if (localMatch?.d) {
+            const updatedAt = Date.now();
+            pendingQueueRef.current.toggles[created.id] = { listId, completed: true, updatedAt };
+            savePendingTaskQueue(pendingQueueRef.current);
+            await toggleGoogleTaskStatus(token, created.id, true, listId)
+              .then(() => {
+                if (pendingQueueRef.current.toggles[created.id]?.updatedAt === updatedAt) {
+                  delete pendingQueueRef.current.toggles[created.id];
+                  savePendingTaskQueue(pendingQueueRef.current);
+                }
+              })
+              .catch(() => {});
+          }
+
+          setState((prev) => ({
+            ...prev,
+            tp: prev.tp.map((item) =>
+              !item.googleTaskId && item.n === op.title && item.due === op.due
+                ? { ...item, googleTaskId: created.id, googleTaskListId: listId }
+                : item
+            ),
+          }));
+        } catch (err) {
+          if (err instanceof WorkspaceAuthError) throw err;
+          errors.push(err instanceof Error ? err.message : 'Could not add task to Google Tasks.');
+        }
+      }
+
+      return errors;
+    },
+    []
+  );
+
   const syncGoogleWorkspaceNow = useCallback(
     async (tokenOverride?: string | null) => {
       const token = tokenOverride ?? googleToken;
-      if (!token) return;
+      if (!token || syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
       setIsWorkspaceSyncing(true);
       setWorkspaceSyncError(null);
       try {
+        // Push all queued local task changes BEFORE pulling from Google so nothing reverts
+        let pushErrors: string[] = [];
+        try {
+          pushErrors = await flushPendingGoogleTasks(token);
+        } catch (err) {
+          if (err instanceof WorkspaceAuthError) {
+            handleGoogleTokenExpired();
+            return;
+          }
+          pushErrors.push(err instanceof Error ? err.message : 'Failed to push local task changes');
+        }
+
         const { timeMinIso, timeMaxIso } = getFourWeekWindow();
         const [evRes, taskRes] = await Promise.allSettled([
           fetchUpcomingCalendarEvents(token, 100, timeMinIso, timeMaxIso),
@@ -377,13 +602,17 @@ export default function App() {
         }
 
         const todayIso = isoDate();
+        const mergeOptions = getMergeOptionsFromQueue(pendingQueueRef.current);
         setState((prev) => ({
           ...prev,
           ev: evRes.status === 'fulfilled' ? mergeGoogleEvents(prev.ev, evRes.value) : prev.ev,
-          tp: taskRes.status === 'fulfilled' ? mergeGoogleTasks(prev.tp, taskRes.value, todayIso) : prev.tp,
+          tp:
+            taskRes.status === 'fulfilled'
+              ? mergeGoogleTasks(prev.tp, taskRes.value, todayIso, mergeOptions)
+              : prev.tp,
         }));
 
-        const errs: string[] = [];
+        const errs: string[] = [...pushErrors.map((e) => `Tasks: ${e}`)];
         if (evRes.status === 'rejected') {
           errs.push(`Calendar: ${evRes.reason instanceof Error ? evRes.reason.message : 'failed to sync'}`);
         }
@@ -396,11 +625,13 @@ export default function App() {
           setWorkspaceLastSynced(new Date().toISOString());
         }
         lastWorkspaceSyncTokenRef.current = token;
+        lastWorkspaceSyncAtRef.current = Date.now();
       } finally {
+        syncInFlightRef.current = false;
         setIsWorkspaceSyncing(false);
       }
     },
-    [googleToken, handleGoogleTokenExpired]
+    [googleToken, handleGoogleTokenExpired, flushPendingGoogleTasks]
   );
 
   // Automatically sync 4-week Google Calendar & ALL Google Task lists once per fresh token AFTER cloud state finishes loading
@@ -416,30 +647,58 @@ export default function App() {
     void syncGoogleWorkspaceNow(googleToken);
   }, [googleToken, googleUser?.uid, cloudLoadedForUid, syncGoogleWorkspaceNow]);
 
+  // Gently auto-sync when returning to the tab (at most once per 60s)
+  useEffect(() => {
+    if (!googleToken) return;
+    const maybeSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (syncInFlightRef.current) return;
+      if (Date.now() - lastWorkspaceSyncAtRef.current < 60_000) return;
+      void syncGoogleWorkspaceNow(googleToken);
+    };
+    window.addEventListener('focus', maybeSync);
+    document.addEventListener('visibilitychange', maybeSync);
+    return () => {
+      window.removeEventListener('focus', maybeSync);
+      document.removeEventListener('visibilitychange', maybeSync);
+    };
+  }, [googleToken, syncGoogleWorkspaceNow]);
+
   const handleToggleTask = useCallback(
     (idx: number) => {
       const target = latestStateRef.current.tp[idx];
       if (!target) return;
       const nextDone = target.d ? 0 : 1;
+      const completed = Boolean(nextDone);
       setState((prev) => ({
         ...prev,
         tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: nextDone } : item)),
       }));
-      if (googleToken && target.googleTaskId) {
-        void toggleGoogleTaskStatus(
-          googleToken,
-          target.googleTaskId,
-          Boolean(nextDone),
-          target.googleTaskListId || '@default'
-        ).catch((err) => {
-          if (err instanceof WorkspaceAuthError) {
-            handleGoogleTokenExpired();
-          } else {
-            setWorkspaceSyncError(
-              err instanceof Error ? `Tasks: ${err.message}` : 'Could not update task on Google.'
-            );
-          }
-        });
+      if (target.googleTaskId) {
+        const taskId = target.googleTaskId;
+        const listId = target.googleTaskListId || '@default';
+        const updatedAt = Date.now();
+        pendingQueueRef.current.toggles[taskId] = { listId, completed, updatedAt };
+        savePendingTaskQueue(pendingQueueRef.current);
+
+        if (googleToken) {
+          void toggleGoogleTaskStatus(googleToken, taskId, completed, listId)
+            .then(() => {
+              if (pendingQueueRef.current.toggles[taskId]?.updatedAt === updatedAt) {
+                delete pendingQueueRef.current.toggles[taskId];
+                savePendingTaskQueue(pendingQueueRef.current);
+              }
+            })
+            .catch((err) => {
+              if (err instanceof WorkspaceAuthError) {
+                handleGoogleTokenExpired();
+              } else {
+                setWorkspaceSyncError(
+                  err instanceof Error ? `Tasks: ${err.message}` : 'Could not update task on Google.'
+                );
+              }
+            });
+        }
       }
     },
     [googleToken, handleGoogleTokenExpired]
@@ -452,20 +711,44 @@ export default function App() {
         ...prev,
         tp: prev.tp.filter((_, k) => k !== idx),
       }));
-      if (googleToken && target?.googleTaskId) {
-        void deleteGoogleTask(
-          googleToken,
-          target.googleTaskId,
-          target.googleTaskListId || '@default'
-        ).catch((err) => {
-          if (err instanceof WorkspaceAuthError) {
-            handleGoogleTokenExpired();
-          } else {
-            setWorkspaceSyncError(
-              err instanceof Error ? `Tasks: ${err.message}` : 'Could not delete task from Google.'
-            );
-          }
-        });
+      if (!target) return;
+
+      if (target.googleTaskId) {
+        const taskId = target.googleTaskId;
+        const listId = target.googleTaskListId || '@default';
+        const updatedAt = Date.now();
+        delete pendingQueueRef.current.toggles[taskId];
+        pendingQueueRef.current.deletes[taskId] = { listId, updatedAt };
+        savePendingTaskQueue(pendingQueueRef.current);
+
+        if (googleToken) {
+          void deleteGoogleTask(googleToken, taskId, listId)
+            .then(() => {
+              if (pendingQueueRef.current.deletes[taskId]?.updatedAt === updatedAt) {
+                delete pendingQueueRef.current.deletes[taskId];
+                savePendingTaskQueue(pendingQueueRef.current);
+              }
+            })
+            .catch((err) => {
+              if (err instanceof WorkspaceAuthError) {
+                handleGoogleTokenExpired();
+              } else {
+                setWorkspaceSyncError(
+                  err instanceof Error ? `Tasks: ${err.message}` : 'Could not delete task from Google.'
+                );
+              }
+            });
+        }
+      } else {
+        // Cancel any pending offline add for this exact task
+        const lowerTitle = target.n.trim().toLowerCase();
+        const nextAdds = pendingQueueRef.current.adds.filter(
+          (a) => !(a.title.trim().toLowerCase() === lowerTitle && a.due === target.due)
+        );
+        if (nextAdds.length !== pendingQueueRef.current.adds.length) {
+          pendingQueueRef.current.adds = nextAdds;
+          savePendingTaskQueue(pendingQueueRef.current);
+        }
       }
     },
     [googleToken, handleGoogleTokenExpired]
@@ -479,22 +762,64 @@ export default function App() {
         ...prev,
         tp: [...prev.tp, { n: cleanName, g: task.g, p: task.p, d: 0, due: task.due }],
       }));
+      const dueDate =
+        task.due === 'Today'
+          ? isoDate()
+          : task.due === 'This week'
+          ? endOfCurrentWeekIso()
+          : /^\d{4}-\d{2}-\d{2}$/.test(task.due)
+          ? task.due
+          : undefined;
+      const tempKey = `add-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      pendingQueueRef.current.adds.push({
+        tempKey,
+        title: cleanName,
+        due: task.due,
+        dueDate,
+        updatedAt: Date.now(),
+      });
+      savePendingTaskQueue(pendingQueueRef.current);
+
       if (googleToken) {
-        const dueDate =
-          task.due === 'Today'
-            ? isoDate()
-            : task.due === 'This week'
-            ? endOfCurrentWeekIso()
-            : /^\d{4}-\d{2}-\d{2}$/.test(task.due)
-            ? task.due
-            : undefined;
         void createGoogleTask(googleToken, { title: cleanName, dueDate })
           .then((created) => {
+            const stillPending = pendingQueueRef.current.adds.some((a) => a.tempKey === tempKey);
+            pendingQueueRef.current.adds = pendingQueueRef.current.adds.filter(
+              (a) => a.tempKey !== tempKey
+            );
+            savePendingTaskQueue(pendingQueueRef.current);
+
+            if (!stillPending) {
+              // User deleted this task before creation finished — remove remote copy
+              void deleteGoogleTask(googleToken, created.id, created.listId || '@default').catch(
+                () => {}
+              );
+              return;
+            }
+
+            const listId = created.listId || '@default';
+            const localMatch = latestStateRef.current.tp.find(
+              (item) => !item.googleTaskId && item.n === cleanName && item.due === task.due
+            );
+            if (localMatch?.d) {
+              const updatedAt = Date.now();
+              pendingQueueRef.current.toggles[created.id] = { listId, completed: true, updatedAt };
+              savePendingTaskQueue(pendingQueueRef.current);
+              void toggleGoogleTaskStatus(googleToken, created.id, true, listId)
+                .then(() => {
+                  if (pendingQueueRef.current.toggles[created.id]?.updatedAt === updatedAt) {
+                    delete pendingQueueRef.current.toggles[created.id];
+                    savePendingTaskQueue(pendingQueueRef.current);
+                  }
+                })
+                .catch(() => {});
+            }
+
             setState((prev) => ({
               ...prev,
               tp: prev.tp.map((item) =>
                 !item.googleTaskId && item.n === cleanName && item.due === task.due
-                  ? { ...item, googleTaskId: created.id, googleTaskListId: created.listId || '@default' }
+                  ? { ...item, googleTaskId: created.id, googleTaskListId: listId }
                   : item
               ),
             }));
@@ -649,7 +974,7 @@ export default function App() {
           selectedOrgId={route.orgId}
           onOpenOrgFolder={(id) => openOrgFolder(id)}
           onOpenSettings={() => setShowBackup(true)}
-          avatarUrl={AVATAR_URL}
+          avatarUrl={avatarUrl}
           ownerName={state.ownerName}
           ownerEmail={state.ownerEmail}
         />
@@ -662,7 +987,7 @@ export default function App() {
               onNavigate={navigate}
               onOpenOrgFolder={(id) => openOrgFolder(id)}
               onOpenBackup={() => setShowBackup(true)}
-              avatarUrl={AVATAR_URL}
+              avatarUrl={avatarUrl}
               googleUser={googleUser}
               googleToken={googleToken}
               isGoogleSigningIn={isGoogleSigningIn}
@@ -710,6 +1035,7 @@ export default function App() {
               onGoogleSignIn={() => void handleGoogleSignIn()}
               onGoogleSignOut={() => void handleGoogleSignOut()}
               onGoogleTokenExpired={handleGoogleTokenExpired}
+              avatarUrl={avatarUrl}
             />
           )}
 
@@ -734,7 +1060,7 @@ export default function App() {
               onAddOrg={handleAddOrg}
               onDeleteOrg={handleDeleteOrg}
               onSaveFeedback={handleSaveFeedback}
-              avatarUrl={AVATAR_URL}
+              avatarUrl={avatarUrl}
               ownerName={state.ownerName}
               ownerEmail={state.ownerEmail}
             />
@@ -775,6 +1101,10 @@ export default function App() {
           onGoogleSignIn={() => void handleGoogleSignIn()}
           isGoogleSigningIn={isGoogleSigningIn}
           googleAuthNotice={googleAuthNotice}
+          avatarUrl={avatarUrl}
+          hasCustomAvatar={Boolean(customAvatar)}
+          googlePhotoUrl={googleUser?.photoURL || null}
+          onSaveCustomAvatar={handleSaveCustomAvatar}
         />
       )}
     </div>

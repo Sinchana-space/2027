@@ -98,21 +98,42 @@ export function endOfCurrentWeekIso(anchor = new Date()): string {
   return isoDate(d);
 }
 
+export interface MergeTasksOptions {
+  protectedTaskIds?: Set<string>;
+  deletedTaskIds?: Set<string>;
+  protectedTitles?: Set<string>;
+}
+
 export function mergeGoogleTasks(
   existing: TaskItem[],
   remote: GTaskItem[],
-  todayIso = isoDate()
+  todayIso = isoDate(),
+  options: MergeTasksOptions = {}
 ): TaskItem[] {
+  const { protectedTaskIds, deletedTaskIds, protectedTitles } = options;
   const next = existing.map((t) => ({ ...t }));
 
   for (const g of remote) {
+    if (deletedTaskIds?.has(g.id)) {
+      continue;
+    }
+
     const mappedDue = mapGoogleDueToPlanner(g.due, todayIso);
     const doneVal = g.status === 'completed' ? 1 : 0;
     const groupLabel =
       g.listTitle && g.listTitle.toLowerCase() !== 'my tasks' ? g.listTitle : 'Google';
+    const normalizedTitle = g.title.trim().toLowerCase();
 
     const byIdIdx = next.findIndex((t) => t.googleTaskId === g.id);
     if (byIdIdx !== -1) {
+      if (protectedTaskIds?.has(g.id)) {
+        // Keep local task values until the pending local mutation finishes syncing to Google
+        next[byIdIdx] = {
+          ...next[byIdIdx],
+          googleTaskListId: g.listId || next[byIdIdx].googleTaskListId,
+        };
+        continue;
+      }
       next[byIdIdx] = {
         ...next[byIdIdx],
         n: g.title,
@@ -126,15 +147,16 @@ export function mergeGoogleTasks(
     const matchIdx = next.findIndex(
       (t) =>
         !t.googleTaskId &&
-        t.n.trim().toLowerCase() === g.title.trim().toLowerCase()
+        t.n.trim().toLowerCase() === normalizedTitle
     );
     if (matchIdx !== -1) {
+      const keepLocal = protectedTitles?.has(normalizedTitle);
       next[matchIdx] = {
         ...next[matchIdx],
         googleTaskId: g.id,
         googleTaskListId: g.listId,
-        d: doneVal,
-        due: g.due ? mappedDue : next[matchIdx].due,
+        d: keepLocal ? next[matchIdx].d : doneVal,
+        due: keepLocal ? next[matchIdx].due : g.due ? mappedDue : next[matchIdx].due,
       };
       continue;
     }
@@ -152,3 +174,74 @@ export function mergeGoogleTasks(
 
   return next;
 }
+
+export interface PendingGoogleTaskToggle {
+  listId: string;
+  completed: boolean;
+  updatedAt: number;
+}
+
+export interface PendingGoogleTaskDelete {
+  listId: string;
+  updatedAt: number;
+}
+
+export interface PendingGoogleTaskAdd {
+  tempKey: string;
+  title: string;
+  due: string;
+  dueDate?: string;
+  updatedAt: number;
+}
+
+export interface PendingGoogleTaskQueue {
+  toggles: Record<string, PendingGoogleTaskToggle>;
+  deletes: Record<string, PendingGoogleTaskDelete>;
+  adds: PendingGoogleTaskAdd[];
+}
+
+const PENDING_QUEUE_KEY = 'gsoc_pending_google_tasks';
+
+export function emptyPendingTaskQueue(): PendingGoogleTaskQueue {
+  return { toggles: {}, deletes: {}, adds: [] };
+}
+
+export function loadPendingTaskQueue(): PendingGoogleTaskQueue {
+  try {
+    const raw = localStorage.getItem(PENDING_QUEUE_KEY);
+    if (!raw) return emptyPendingTaskQueue();
+    const parsed = JSON.parse(raw) as Partial<PendingGoogleTaskQueue>;
+    return {
+      toggles: parsed && typeof parsed.toggles === 'object' && parsed.toggles ? parsed.toggles : {},
+      deletes: parsed && typeof parsed.deletes === 'object' && parsed.deletes ? parsed.deletes : {},
+      adds: Array.isArray(parsed?.adds) ? parsed.adds : [],
+    };
+  } catch {
+    return emptyPendingTaskQueue();
+  }
+}
+
+export function savePendingTaskQueue(queue: PendingGoogleTaskQueue): void {
+  try {
+    const hasItems =
+      Object.keys(queue.toggles).length > 0 ||
+      Object.keys(queue.deletes).length > 0 ||
+      queue.adds.length > 0;
+    if (!hasItems) {
+      localStorage.removeItem(PENDING_QUEUE_KEY);
+    } else {
+      localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(queue));
+    }
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function getMergeOptionsFromQueue(queue: PendingGoogleTaskQueue): MergeTasksOptions {
+  return {
+    protectedTaskIds: new Set(Object.keys(queue.toggles)),
+    deletedTaskIds: new Set(Object.keys(queue.deletes)),
+    protectedTitles: new Set(queue.adds.map((a) => a.title.trim().toLowerCase())),
+  };
+}
+

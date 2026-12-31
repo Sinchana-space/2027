@@ -88,7 +88,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <HeroBanner>
+      <HeroBanner variant="tasks">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-xs font-medium text-[#e3ecee]/90">Execution Board</p>

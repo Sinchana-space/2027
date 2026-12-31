@@ -361,6 +361,33 @@ export async function toggleGoogleTaskStatus(
   );
 }
 
+export async function updateGoogleTask(
+  token: string,
+  taskId: string,
+  updates: { title?: string; dueDate?: string | null; completed?: boolean },
+  listId = '@default'
+): Promise<void> {
+  const body: Record<string, unknown> = {};
+  if (updates.title !== undefined) body.title = updates.title;
+  if (updates.dueDate !== undefined) {
+    body.due = updates.dueDate ? new Date(`${updates.dueDate}T12:00:00Z`).toISOString() : null;
+  }
+  if (updates.completed !== undefined) {
+    body.status = updates.completed ? 'completed' : 'needsAction';
+    body.completed = updates.completed ? new Date().toISOString() : null;
+  }
+  if (Object.keys(body).length === 0) return;
+
+  await wsFetch<unknown>(
+    `https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(taskId)}`,
+    token,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }
+  );
+}
+
 export async function deleteGoogleTask(
   token: string,
   taskId: string,
