@@ -204,6 +204,12 @@ export const PlanView: React.FC<PlanViewProps> = ({
   const [localImages, setLocalImages] = useState<Record<string, string>>(() =>
     loadLocalVisionImages()
   );
+  const [isDraggingExternal, setIsDraggingExternal] = useState(false);
+  const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
+  const [dragOverCardId, setDragOverCardId] = useState<string | null>(null);
+  const [dropNotice, setDropNotice] = useState<string | null>(null);
+  const dragDepthRef = useRef(0);
+  const dropNoticeTimerRef = useRef<number | null>(null);
 
   // Vision Card Modal state
   const [cardModalOpen, setCardModalOpen] = useState(false);
@@ -551,7 +557,191 @@ export const PlanView: React.FC<PlanViewProps> = ({
     });
   };
 
+  const handleReorderVisionCards = (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    updateYearData((yd) => {
+      const list = [...(yd.vision || [])];
+      const fromIdx = list.findIndex((c) => c.id === sourceId);
+      const toIdx = list.findIndex((c) => c.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return yd;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      return { ...yd, vision: list };
+    });
+  };
+
+  const showDropNotice = (msg: string) => {
+    setDropNotice(msg);
+    if (dropNoticeTimerRef.current !== null) {
+      window.clearTimeout(dropNoticeTimerRef.current);
+    }
+    dropNoticeTimerRef.current = window.setTimeout(() => {
+      setDropNotice(null);
+      dropNoticeTimerRef.current = null;
+    }, 3200);
+  };
+
   const visionCards = yearData.vision || [];
+
+  const extractDroppedImageUrl = (dt: DataTransfer): string => {
+    const html = dt.getData('text/html');
+    if (html) {
+      const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+      if (match?.[1]) {
+        const cleaned = safeExternalImgUrl(match[1].replace(/&amp;/g, '&'));
+        if (cleaned) return cleaned;
+      }
+    }
+    const uriList = dt.getData('text/uri-list');
+    if (uriList) {
+      const firstLine = uriList
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .find((l) => l && !l.startsWith('#'));
+      if (firstLine) {
+        const cleaned = safeExternalImgUrl(firstLine);
+        if (cleaned) return cleaned;
+      }
+    }
+    const plain = dt.getData('text/plain').trim();
+    if (plain && !/\s/.test(plain)) {
+      const cleaned = safeExternalImgUrl(plain);
+      if (cleaned) return cleaned;
+    }
+    return '';
+  };
+
+  const addDroppedFiles = async (files: File[]) => {
+    const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+    if (imageFiles.length === 0) {
+      showDropNotice('Drop an image file (JPG, PNG, or WebP) or drag a photo from the web.');
+      return;
+    }
+    const remaining = Math.max(0, 16 - (yearData.vision || []).length);
+    if (remaining <= 0) {
+      showDropNotice('Vision board is full (16 cards max). Remove one to add more.');
+      return;
+    }
+    const batch = imageFiles.slice(0, remaining);
+    const nextLocal = { ...localImages };
+    const newCards: VisionCard[] = [];
+    let failedCount = 0;
+
+    for (const file of batch) {
+      try {
+        const dataUrl = await compressImageToDataUrl(file);
+        const id = makeId('vis');
+        nextLocal[id] = dataUrl;
+        newCards.push({
+          id,
+          kind: 'image',
+          title: '',
+          hasLocalImage: true,
+        });
+      } catch {
+        failedCount += 1;
+      }
+    }
+
+    if (newCards.length > 0) {
+      if (!saveLocalVisionImages(nextLocal)) {
+        showDropNotice('Browser storage is full for photos. Try a smaller image or drag a web image URL.');
+        return;
+      }
+      setLocalImages(nextLocal);
+      setVisionOpen(true);
+      updateYearData((yd) => ({
+        ...yd,
+        vision: [...(yd.vision || []), ...newCards].slice(0, 16),
+      }));
+      if (imageFiles.length > remaining) {
+        showDropNotice(`Pinned ${newCards.length} photo${newCards.length === 1 ? '' : 's'} (16-card limit reached).`);
+      } else if (failedCount > 0) {
+        showDropNotice(`Pinned ${newCards.length}; ${failedCount} file(s) could not be read.`);
+      }
+    } else {
+      showDropNotice('Could not load that image. Try another file.');
+    }
+  };
+
+  const addDroppedImageUrl = (url: string) => {
+    const remaining = Math.max(0, 16 - (yearData.vision || []).length);
+    if (remaining <= 0) {
+      showDropNotice('Vision board is full (16 cards max). Remove one to add more.');
+      return;
+    }
+    const newCard: VisionCard = {
+      id: makeId('vis'),
+      kind: 'image',
+      title: '',
+      imageUrl: url,
+    };
+    setVisionOpen(true);
+    updateYearData((yd) => ({
+      ...yd,
+      vision: [...(yd.vision || []), newCard].slice(0, 16),
+    }));
+  };
+
+  const handleVisionDragEnter = (e: React.DragEvent) => {
+    if (draggingCardId) return;
+    e.preventDefault();
+    dragDepthRef.current += 1;
+    setIsDraggingExternal(true);
+  };
+
+  const handleVisionDragOver = (e: React.DragEvent) => {
+    if (draggingCardId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!isDraggingExternal) setIsDraggingExternal(true);
+  };
+
+  const handleVisionDragLeave = (e: React.DragEvent) => {
+    if (draggingCardId) return;
+    e.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDraggingExternal(false);
+    }
+  };
+
+  const handleVisionDrop = (e: React.DragEvent) => {
+    if (draggingCardId) {
+      setDraggingCardId(null);
+      setDragOverCardId(null);
+      return;
+    }
+    e.preventDefault();
+    dragDepthRef.current = 0;
+    setIsDraggingExternal(false);
+
+    const files = Array.from(e.dataTransfer.files || []);
+    if (files.length > 0) {
+      void addDroppedFiles(files);
+      return;
+    }
+    const droppedUrl = extractDroppedImageUrl(e.dataTransfer);
+    if (droppedUrl) {
+      addDroppedImageUrl(droppedUrl);
+      return;
+    }
+    showDropNotice('Drop an image file or drag a photo directly from another tab.');
+  };
+
+  const handleVisionPaste = (e: React.ClipboardEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    const items = Array.from(e.clipboardData?.items || []);
+    const imgFiles = items
+      .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+      .map((item) => item.getAsFile())
+      .filter((f): f is File => Boolean(f));
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      void addDroppedFiles(imgFiles);
+    }
+  };
   const activeMonthYm =
     selection.kind === 'month' ? `${selectedYear}-${selection.key}` : '';
   const activeMonthEvents = activeMonthYm ? eventsByMonth[activeMonthYm] || [] : [];
@@ -622,8 +812,35 @@ export const PlanView: React.FC<PlanViewProps> = ({
         </div>
       </HeroBanner>
 
-      {/* Top Section: Vision Board */}
-      <section className="rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-4 sm:p-5">
+      {/* Top Section: Vision Board (instant drag-and-drop & paste supported) */}
+      <section
+        tabIndex={-1}
+        onDragEnter={handleVisionDragEnter}
+        onDragOver={handleVisionDragOver}
+        onDragLeave={handleVisionDragLeave}
+        onDrop={handleVisionDrop}
+        onPaste={handleVisionPaste}
+        className={`relative rounded-2xl border p-4 sm:p-5 transition-colors outline-none ${
+          isDraggingExternal
+            ? 'bg-[#eef4f0] border-[#4b6b59] ring-2 ring-[#4b6b59]/25'
+            : 'bg-[#fbf9f5] border-[#dfd9cf]'
+        }`}
+      >
+        {/* Instant Drop Overlay */}
+        {isDraggingExternal && (
+          <div className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#4b6b59] bg-[#eef4f0]/92 backdrop-blur-[2px] text-center px-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4b6b59] text-white shadow-sm mb-2">
+              <ImagePlus className="w-6 h-6" />
+            </div>
+            <p className="text-sm font-bold text-[#264133]">
+              Drop image to pin it here
+            </p>
+            <p className="text-xs text-[#4b6b59] mt-0.5">
+              Works with files from your computer or photos dragged from the web
+            </p>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -648,7 +865,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
                 )}
               </div>
               <p className="text-xs text-[#66737a] mt-0.5">
-                Keep your photos, aesthetic anchors, and reminders where you see them first.
+                Drag &amp; drop photos straight onto this board, paste a screenshot, or add a quote.
               </p>
             </div>
           </button>
@@ -675,18 +892,24 @@ export const PlanView: React.FC<PlanViewProps> = ({
           </div>
         </div>
 
+        {dropNotice && (
+          <p className="mt-3 text-xs text-[#355042] bg-[#eef4f0] border border-[#c8dad0] rounded-xl px-3 py-2">
+            {dropNotice}
+          </p>
+        )}
+
         {visionOpen && (
           <div className="mt-4">
             {visionCards.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#d4ccc0] bg-[#f6f3ed] px-5 py-9 text-center">
+              <div className="rounded-2xl border border-dashed border-[#d4ccc0] bg-[#f6f3ed] px-5 py-10 text-center">
                 <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#efe9df] text-[#4b6b59]">
-                  <Sparkles className="w-5 h-5" />
+                  <ImagePlus className="w-5 h-5" />
                 </div>
                 <p className="text-sm font-semibold text-[#243238]">
-                  Build your {selectedYear} vision board
+                  Drag &amp; drop any image right here
                 </p>
                 <p className="text-xs text-[#66737a] mt-1 max-w-md mx-auto">
-                  Pin photos of what you are working toward, dream places, or short mantra cards to set the tone for the year.
+                  Drop photos from your desktop or another browser tab and they&apos;ll pin straight onto your {selectedYear} board.
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <button
@@ -695,7 +918,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#4b6b59] hover:bg-[#3b5547] text-white px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <ImagePlus className="w-3.5 h-3.5" />
-                    Add first image
+                    Choose image
                   </button>
                   <button
                     type="button"
@@ -703,7 +926,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
                     className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-[#efece5] text-[#243238] border border-[#dfd9cf] px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Type className="w-3.5 h-3.5" />
-                    Add first quote card
+                    Add quote card
                   </button>
                 </div>
               </div>
@@ -720,14 +943,47 @@ export const PlanView: React.FC<PlanViewProps> = ({
                   const catStyle = card.category
                     ? CATEGORY_STYLES[card.category]
                     : CATEGORY_STYLES.Other;
+                  const hasFooter = Boolean(card.title || card.caption || card.category);
+                  const isBeingDragged = draggingCardId === card.id;
+                  const isDropTarget = dragOverCardId === card.id && draggingCardId !== card.id;
 
                   return (
                     <div
                       key={card.id}
-                      className={`group relative rounded-2xl overflow-hidden border transition-all flex flex-col ${
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggingCardId(card.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/x-vision-card-id', card.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (!draggingCardId) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverCardId !== card.id) setDragOverCardId(card.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverCardId === card.id) setDragOverCardId(null);
+                      }}
+                      onDrop={(e) => {
+                        if (!draggingCardId) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleReorderVisionCards(draggingCardId, card.id);
+                        setDraggingCardId(null);
+                        setDragOverCardId(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingCardId(null);
+                        setDragOverCardId(null);
+                      }}
+                      className={`group relative rounded-2xl overflow-hidden border transition-all flex flex-col cursor-grab active:cursor-grabbing ${
                         card.kind === 'image'
-                          ? 'bg-[#efece5] border-[#dfd9cf] min-h-[190px]'
-                          : `${accentMeta.bg} ${accentMeta.border} min-h-[190px] p-4`
+                          ? 'bg-[#efece5] border-[#dfd9cf] min-h-[196px]'
+                          : `${accentMeta.bg} ${accentMeta.border} min-h-[196px] p-4`
+                      } ${isBeingDragged ? 'opacity-50 scale-[0.98]' : ''} ${
+                        isDropTarget ? 'ring-2 ring-[#4b6b59] border-[#4b6b59]' : ''
                       }`}
                     >
                       {/* Hover quick actions */}
@@ -775,9 +1031,12 @@ export const PlanView: React.FC<PlanViewProps> = ({
                           {imgSrc ? (
                             <img
                               src={imgSrc}
-                              alt={card.title || 'Vision board card'}
+                              alt={card.title || 'Vision board photo'}
                               loading="lazy"
-                              className="w-full h-48 sm:h-52 object-cover"
+                              draggable={false}
+                              className={`w-full object-cover ${
+                                hasFooter ? 'h-48 sm:h-52' : 'h-full min-h-[210px] flex-1'
+                              }`}
                             />
                           ) : (
                             <div className="w-full h-48 sm:h-52 flex flex-col items-center justify-center gap-1.5 text-[#66737a] px-4 text-center">
@@ -789,7 +1048,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
                               </span>
                             </div>
                           )}
-                          {(card.title || card.caption || card.category) && (
+                          {hasFooter && (
                             <div className="p-3 bg-[#fbf9f5] border-t border-[#e5dfd6] flex-1 flex flex-col justify-between gap-1">
                               <div>
                                 {card.title && (
