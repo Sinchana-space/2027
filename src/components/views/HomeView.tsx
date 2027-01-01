@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
-import { NavPage, PlannerState, Priority } from '../../types/planner';
+import { KanbanStage, NavPage, PlannerState, Priority } from '../../types/planner';
 import { isoDate, savePlannerState } from '../../data/defaultState';
 import { pickRandomQuote } from '../../data/quotes';
 import { safeUrl } from '../../utils/safeUrl';
@@ -22,13 +22,13 @@ import { ProgressRing } from '../shared/ProgressRing';
 import { GoogleSyncPanel } from '../shared/GoogleSyncPanel';
 import { CalendarEmailPanel } from '../shared/CalendarEmailPanel';
 import { QuickLinkIcon, deriveLinkLabel } from '../shared/QuickLinkIcon';
+import { TaskKanbanBoard } from '../shared/TaskKanbanBoard';
 import {
   CalendarIconImg,
   FolderIconImg,
   JobsIconImg,
   JournalIconImg,
   LeetCodeIconImg,
-  TasksIconImg,
 } from '../../data/brandIcons';
 
 interface HomeViewProps {
@@ -50,6 +50,7 @@ interface HomeViewProps {
   workspaceLastSynced?: string | null;
   onSyncWorkspace?: () => void;
   onToggleTask?: (idx: number) => void;
+  onMoveTaskStage?: (idx: number, stage: KanbanStage) => void;
   onAddTask?: (task: { n: string; g: string; p: Priority; due: string }) => void;
   onDeleteTask?: (idx: number) => void;
 }
@@ -72,12 +73,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   workspaceSyncError = null,
   workspaceLastSynced = null,
   onSyncWorkspace,
-  onToggleTask,
+  onMoveTaskStage,
   onAddTask,
   onDeleteTask,
 }) => {
-  const [taskTab, setTaskTab] = useState<0 | 1>(0);
-  const [newTask, setNewTask] = useState('');
   const [showLinkForm, setShowLinkForm] = useState(false);
   const [linkName, setLinkName] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
@@ -126,10 +125,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const inReview = allIssues.filter((i) => i.status === 'In Review').length;
   const merged = allIssues.filter((i) => i.status === 'Merged').length;
 
-  const visibleTasks = state.tp
-    .map((t, idx) => ({ t, idx }))
-    .filter(({ t }) => (taskTab === 1 ? true : isDueToday(t.due)));
-
   // 28-day mini calendar strip starting Sunday
   const calStart = new Date();
   calStart.setDate(calStart.getDate() - calStart.getDay());
@@ -152,20 +147,39 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ? Math.max(0, Math.round((new Date(nextEvent.date + 'T12:00').getTime() - new Date(today + 'T12:00').getTime()) / 864e5))
     : 0;
 
-  const handleAddTask = (e: React.FormEvent) => {
-    e.preventDefault();
-    const val = newTask.trim();
-    if (!val) return;
-    const due = taskTab === 1 ? 'This week' : 'Today';
-    if (onAddTask) {
-      onAddTask({ n: val, g: googleToken ? 'Google' : 'Personal', p: 'Medium', due });
+  const handleMoveStageFallback = (idx: number, stage: KanbanStage) => {
+    if (onMoveTaskStage) {
+      onMoveTaskStage(idx, stage);
     } else {
       onUpdateState((prev) => ({
         ...prev,
-        tp: [...prev.tp, { n: val, g: 'Personal', p: 'Medium', d: 0, due }],
+        tp: prev.tp.map((item, k) =>
+          k === idx ? { ...item, d: stage === 'done' ? 1 : 0, stage } : item
+        ),
       }));
     }
-    setNewTask('');
+  };
+
+  const handleAddTaskFromBoard = (task: { n: string; g: string; p: Priority; due: string }) => {
+    if (onAddTask) {
+      onAddTask(task);
+    } else {
+      onUpdateState((prev) => ({
+        ...prev,
+        tp: [...prev.tp, { ...task, d: 0, stage: 'todo' }],
+      }));
+    }
+  };
+
+  const handleDeleteTaskFromBoard = (idx: number) => {
+    if (onDeleteTask) {
+      onDeleteTask(idx);
+    } else {
+      onUpdateState((prev) => ({
+        ...prev,
+        tp: prev.tp.filter((_, k) => k !== idx),
+      }));
+    }
   };
 
   const handleAddLink = (e: React.FormEvent) => {
@@ -457,128 +471,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
         avatarUrl={avatarUrl}
       />
 
-      {/* Row 1: To-Do | Calendar | Quick Links */}
+      {/* Row 1: Synced Kanban Board */}
+      <TaskKanbanBoard
+        tasks={state.tp}
+        onMoveStage={handleMoveStageFallback}
+        onAddTask={handleAddTaskFromBoard}
+        onDeleteTask={handleDeleteTaskFromBoard}
+        onOpenBoard={() => onNavigate('tasks')}
+        hasGoogleSync={Boolean(googleToken)}
+        isWorkspaceSyncing={isWorkspaceSyncing}
+        onSyncWorkspace={onSyncWorkspace}
+        inputRef={taskInputRef}
+      />
+
+      {/* Row 2: 4-Week Calendar | Quick Links Hub */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <section className="lg:col-span-5 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
-              <TasksIconImg className="w-5 h-5" />
-              To-Do: Today &amp; This Week
-            </h2>
-            <div className="flex items-center gap-2">
-              {googleToken && onSyncWorkspace && (
-                <button
-                  type="button"
-                  onClick={onSyncWorkspace}
-                  disabled={isWorkspaceSyncing}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] px-2 py-0.5 text-[11px] font-medium text-[#45575f] cursor-pointer disabled:opacity-50"
-                  title="Sync Google Tasks"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isWorkspaceSyncing ? 'animate-spin' : ''}`} />
-                  Sync
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onNavigate('tasks')}
-                className="text-xs font-medium text-[#4b6b59] hover:underline cursor-pointer"
-              >
-                Open board
-              </button>
-            </div>
-          </div>
-          <div className="flex border-b border-[#e6e1d8] mb-2">
-            {(['Today', 'This Week'] as const).map((label, i) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setTaskTab(i as 0 | 1)}
-                className={`flex-1 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-                  taskTab === i
-                    ? 'border-[#0891b2] text-[#0e7490] bg-[#e0f2fe]/35 rounded-t-md'
-                    : 'border-transparent text-[#56656c] hover:text-[#0e7490]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="divide-y divide-[#ece9e2] flex-1 max-h-60 overflow-y-auto">
-            {visibleTasks.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#56656c]">
-                No tasks here yet. Add one below.
-              </p>
-            ) : (
-              visibleTasks.map(({ t, idx }) => (
-                <div key={`${t.n}-${idx}`} className="group flex items-center gap-2.5 py-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onToggleTask) {
-                        onToggleTask(idx);
-                      } else {
-                        onUpdateState((prev) => ({
-                          ...prev,
-                          tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: item.d ? 0 : 1 } : item)),
-                        }));
-                      }
-                    }}
-                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border cursor-pointer ${
-                      t.d ? 'bg-[#4b6b59] border-[#4b6b59] text-white' : 'border-[#c7c1b6] bg-white'
-                    }`}
-                  >
-                    {t.d ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
-                  </button>
-                  <span className={`flex-1 min-w-0 truncate ${t.d ? 'line-through text-[#7e8e87]' : 'text-[#243238]'}`}>
-                    {t.n}
-                  </span>
-                  <span className="text-[11px] text-[#56656c] shrink-0">{t.g}</span>
-                  {taskTab === 1 && t.due && (
-                    <span className="text-[10px] text-[#6d7b81] tabular-nums shrink-0">
-                      {isDueToday(t.due) ? 'Today' : t.due}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onDeleteTask) {
-                        onDeleteTask(idx);
-                      } else {
-                        onUpdateState((prev) => ({
-                          ...prev,
-                          tp: prev.tp.filter((_, k) => k !== idx),
-                        }));
-                      }
-                    }}
-                    aria-label="Delete task"
-                    className="opacity-0 group-hover:opacity-100 text-[#77858b] hover:text-rose-600 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-
-          <form onSubmit={handleAddTask} className="mt-3 flex gap-2">
-            <input
-              ref={taskInputRef}
-              value={newTask}
-              onChange={(e) => setNewTask(e.target.value)}
-              placeholder="+ Add a task..."
-              className="flex-1 min-w-0 rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-3 py-1.5 text-xs focus:border-[#4b6b59] focus:bg-white focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
-            >
-              Add
-            </button>
-          </form>
-        </section>
-
-        <section className="lg:col-span-4 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
+        <section className="lg:col-span-7 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238]">
               <CalendarIconImg className="w-5 h-5" />
@@ -653,7 +561,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </p>
         </section>
 
-        <section className="lg:col-span-3 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
+        <section className="lg:col-span-5 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col">
           <h2 className="flex items-center gap-2 text-sm font-bold text-[#243238] mb-3">
             <Link2 className="w-4 h-4 text-[#4b6b59]" />
             Quick Links Hub

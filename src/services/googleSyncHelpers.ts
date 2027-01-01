@@ -134,10 +134,12 @@ export function mergeGoogleTasks(
         };
         continue;
       }
+      const existingStage = next[byIdIdx].stage;
       next[byIdIdx] = {
         ...next[byIdIdx],
         n: g.title,
         d: doneVal,
+        stage: doneVal ? 'done' : existingStage === 'in_progress' ? 'in_progress' : 'todo',
         due: g.due ? mappedDue : next[byIdIdx].due || mappedDue,
         googleTaskListId: g.listId || next[byIdIdx].googleTaskListId,
       };
@@ -151,11 +153,20 @@ export function mergeGoogleTasks(
     );
     if (matchIdx !== -1) {
       const keepLocal = protectedTitles?.has(normalizedTitle);
+      const nextDone = keepLocal ? next[matchIdx].d : doneVal;
+      const existingStage = next[matchIdx].stage;
       next[matchIdx] = {
         ...next[matchIdx],
         googleTaskId: g.id,
         googleTaskListId: g.listId,
-        d: keepLocal ? next[matchIdx].d : doneVal,
+        d: nextDone,
+        stage: keepLocal
+          ? existingStage
+          : nextDone
+          ? 'done'
+          : existingStage === 'in_progress'
+          ? 'in_progress'
+          : 'todo',
         due: keepLocal ? next[matchIdx].due : g.due ? mappedDue : next[matchIdx].due,
       };
       continue;

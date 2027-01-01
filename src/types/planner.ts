@@ -94,12 +94,15 @@ export interface OrgFolder {
   notes: string;
 }
 
+export type KanbanStage = 'todo' | 'in_progress' | 'done';
+
 export interface TaskItem {
   n: string;
   g: string;
   p: Priority;
   d: number; // 0 or 1
   due: string;
+  stage?: KanbanStage;
   googleTaskId?: string;
   googleTaskListId?: string;
 }

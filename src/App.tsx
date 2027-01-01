@@ -49,7 +49,7 @@ import {
   loadPlannerState,
   savePlannerState,
 } from './data/defaultState';
-import { EventType, NavPage, OrgFolder, PlannerState, Priority } from './types/planner';
+import { EventType, KanbanStage, NavPage, OrgFolder, PlannerState, Priority } from './types/planner';
 
 import defaultAvatarImg from './assets/images/user_avatar_1798562811464.jpg';
 
@@ -673,12 +673,13 @@ export default function App() {
       if (!target) return;
       const nextDone = target.d ? 0 : 1;
       const completed = Boolean(nextDone);
+      const nextStage: KanbanStage = completed ? 'done' : 'todo';
       const nextTasks = latestStateRef.current.tp.map((item, k) =>
-        k === idx ? { ...item, d: nextDone } : item
+        k === idx ? { ...item, d: nextDone, stage: nextStage } : item
       );
       setState((prev) => ({
         ...prev,
-        tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: nextDone } : item)),
+        tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: nextDone, stage: nextStage } : item)),
       }));
 
       // Celebrate with confetti when checking off the final task!
@@ -699,6 +700,69 @@ export default function App() {
         }
       }
       if (target.googleTaskId) {
+        const taskId = target.googleTaskId;
+        const listId = target.googleTaskListId || '@default';
+        const updatedAt = Date.now();
+        pendingQueueRef.current.toggles[taskId] = { listId, completed, updatedAt };
+        savePendingTaskQueue(pendingQueueRef.current);
+
+        if (googleToken) {
+          void toggleGoogleTaskStatus(googleToken, taskId, completed, listId)
+            .then(() => {
+              if (pendingQueueRef.current.toggles[taskId]?.updatedAt === updatedAt) {
+                delete pendingQueueRef.current.toggles[taskId];
+                savePendingTaskQueue(pendingQueueRef.current);
+              }
+            })
+            .catch((err) => {
+              if (err instanceof WorkspaceAuthError) {
+                handleGoogleTokenExpired();
+              } else {
+                setWorkspaceSyncError(
+                  err instanceof Error ? `Tasks: ${err.message}` : 'Could not update task on Google.'
+                );
+              }
+            });
+        }
+      }
+    },
+    [googleToken, handleGoogleTokenExpired]
+  );
+
+  const handleMoveTaskStage = useCallback(
+    (idx: number, stage: KanbanStage) => {
+      const target = latestStateRef.current.tp[idx];
+      if (!target) return;
+      const nextDone = stage === 'done' ? 1 : 0;
+      const prevDone = target.d ? 1 : 0;
+      const completed = Boolean(nextDone);
+      const nextTasks = latestStateRef.current.tp.map((item, k) =>
+        k === idx ? { ...item, d: nextDone, stage } : item
+      );
+      setState((prev) => ({
+        ...prev,
+        tp: prev.tp.map((item, k) => (k === idx ? { ...item, d: nextDone, stage } : item)),
+      }));
+
+      // Celebrate when moving the final remaining task to Done
+      if (completed && !prevDone && nextTasks.length > 0) {
+        const allDone = nextTasks.every((item) => Boolean(item.d));
+        const todayIso = isoDate();
+        const isTodayTask = (due?: string) => !due || due === 'Today' || due === todayIso;
+        const todayTasks = nextTasks.filter((item) => isTodayTask(item.due));
+        const allTodayDone =
+          isTodayTask(target.due) &&
+          todayTasks.length > 0 &&
+          todayTasks.every((item) => Boolean(item.d));
+
+        if (allDone) {
+          setConfetti({ id: Date.now(), message: 'All tasks done! Way to go!' });
+        } else if (allTodayDone) {
+          setConfetti({ id: Date.now(), message: 'Today’s tasks are all done!' });
+        }
+      }
+
+      if (target.googleTaskId && nextDone !== prevDone) {
         const taskId = target.googleTaskId;
         const listId = target.googleTaskListId || '@default';
         const updatedAt = Date.now();
@@ -1024,6 +1088,7 @@ export default function App() {
               workspaceLastSynced={workspaceLastSynced}
               onSyncWorkspace={() => void syncGoogleWorkspaceNow()}
               onToggleTask={handleToggleTask}
+              onMoveTaskStage={handleMoveTaskStage}
               onAddTask={handleAddTask}
               onDeleteTask={handleDeleteTask}
             />
@@ -1037,6 +1102,7 @@ export default function App() {
               isWorkspaceSyncing={isWorkspaceSyncing}
               onSyncWorkspace={() => void syncGoogleWorkspaceNow()}
               onToggleTask={handleToggleTask}
+              onMoveTaskStage={handleMoveTaskStage}
               onAddTask={handleAddTask}
               onDeleteTask={handleDeleteTask}
             />
