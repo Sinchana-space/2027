@@ -198,6 +198,47 @@ function buildPayload(state: PlannerState) {
   });
 }
 
+function normalizeJournalDraft(
+  raw: unknown,
+  fallback: PlannerState['jd']
+): PlannerState['jd'] {
+  if (!raw || typeof raw !== 'object') return fallback;
+  const obj = raw as Partial<PlannerState['jd']>;
+  const rawG = Array.isArray(obj.g) ? obj.g.map((x) => String(x ?? '')) : [];
+  while (rawG.length < 3) rawG.push('');
+  return {
+    ...(typeof obj.id === 'number' ? { id: obj.id } : {}),
+    date: typeof obj.date === 'string' && obj.date ? obj.date : fallback.date,
+    title: typeof obj.title === 'string' ? obj.title : '',
+    mood: typeof obj.mood === 'string' && obj.mood ? obj.mood : fallback.mood,
+    tags: typeof obj.tags === 'string' ? obj.tags : '',
+    g: rawG.slice(0, 3),
+    joy: typeof obj.joy === 'string' ? obj.joy : '',
+    kind: typeof obj.kind === 'string' ? obj.kind : '',
+    n: typeof obj.n === 'string' ? obj.n : '',
+    ...(typeof obj.draft === 'boolean' ? { draft: obj.draft } : {}),
+  };
+}
+
+function buildPartialPayload(
+  state: PlannerState,
+  keys: Array<keyof PlannerState>
+): Record<string, unknown> {
+  const full = buildPayload(state) as Record<string, unknown>;
+  const partial: Record<string, unknown> = {};
+  for (const key of keys) {
+    if (key === 'saved') continue;
+    if (key === 'kb') {
+      partial.kbCol0 = full.kbCol0;
+      partial.kbCol1 = full.kbCol1;
+      partial.kbCol2 = full.kbCol2;
+    } else if (key in full) {
+      partial[key] = full[key];
+    }
+  }
+  return partial;
+}
+
 export async function loadCloudPlannerState(userId: string): Promise<PlannerState | null> {
   const path = `users/${userId}/planner/state`;
   try {
@@ -237,7 +278,7 @@ export async function loadCloudPlannerState(userId: string): Promise<PlannerStat
       leetcode: Array.isArray(data.leetcode) ? data.leetcode : [],
       jobs: Array.isArray(data.jobs) ? data.jobs : [],
       log: Array.isArray(data.log) ? data.log : [],
-      jd: data.jd && typeof data.jd === 'object' ? (data.jd as PlannerState['jd']) : defaults.jd,
+      jd: normalizeJournalDraft(data.jd, defaults.jd),
       split: decodeSplitFromFirestore(data.split, defaults.split),
       meals: Array.isArray(data.meals) ? data.meals : defaults.meals,
       logs: decodeLogsFromFirestore(data.logs),
@@ -250,14 +291,50 @@ export async function loadCloudPlannerState(userId: string): Promise<PlannerStat
 
 export async function saveCloudPlannerState(
   userId: string,
-  state: PlannerState
+  state: PlannerState,
+  changedKeys?: Array<keyof PlannerState>,
+  knownExists?: boolean
 ): Promise<void> {
   const path = `users/${userId}/planner/state`;
   const ref = doc(db, 'users', userId, 'planner', 'state');
-  const payload = buildPayload(state);
+
   try {
-    const snap = await getDoc(ref);
-    if (snap.exists()) {
+    // If we know specific keys changed and the document already exists,
+    // send ONLY those keys so unrelated sections (like Journal) are never overwritten.
+    if (changedKeys && changedKeys.length > 0) {
+      const partial = buildPartialPayload(state, changedKeys);
+      if (Object.keys(partial).length === 0) return;
+
+      const shouldTryUpdate = knownExists === true || (knownExists === undefined && (await getDoc(ref)).exists());
+      if (shouldTryUpdate) {
+        try {
+          await updateDoc(ref, {
+            ...partial,
+            updatedAt: serverTimestamp(),
+          });
+          return;
+        } catch (err) {
+          const code =
+            typeof err === 'object' && err !== null && 'code' in err
+              ? String((err as { code?: unknown }).code || '')
+              : '';
+          if (code !== 'not-found') throw err;
+        }
+      }
+
+      const fullPayload = buildPayload(state);
+      await setDoc(ref, {
+        ...fullPayload,
+        ownerUid: userId,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    const payload = buildPayload(state);
+    const exists = knownExists === true || (knownExists === undefined && (await getDoc(ref)).exists());
+    if (exists) {
       await updateDoc(ref, {
         ...payload,
         updatedAt: serverTimestamp(),
@@ -274,3 +351,4 @@ export async function saveCloudPlannerState(
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
+

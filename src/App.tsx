@@ -49,6 +49,13 @@ import {
   loadPlannerState,
   savePlannerState,
 } from './data/defaultState';
+import {
+  CLOUD_SYNC_KEYS,
+  computeChangedKeys,
+  loadDirtyFields,
+  mergeStateFields,
+  saveDirtyFields,
+} from './utils/stateSync';
 import { EventType, KanbanStage, NavPage, OrgFolder, PlannerState, Priority } from './types/planner';
 
 import defaultAvatarImg from './assets/images/user_avatar_1798562811464.jpg';
@@ -217,13 +224,31 @@ export default function App() {
   const [cloudLastSynced, setCloudLastSynced] = useState<string | null>(null);
   const [cloudLoadedForUid, setCloudLoadedForUid] = useState<string | null>(null);
   const cloudReadyUidRef = useRef<string | null>(null);
-  const lastSyncedJsonRef = useRef<string | null>(null);
+  const cloudDocExistsRef = useRef<boolean | undefined>(undefined);
+  const dirtyFieldsRef = useRef<Set<keyof PlannerState>>(loadDirtyFields());
+  const pendingRemoteValuesRef = useRef<Map<keyof PlannerState, string>>(new Map());
+  const prevStateRef = useRef<PlannerState>(state);
   const latestStateRef = useRef<PlannerState>(state);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     latestStateRef.current = state;
   }, [state]);
+
+  const markKeysDirty = useCallback((keys: Array<keyof PlannerState>) => {
+    let added = false;
+    for (const key of keys) {
+      if (key === 'saved') continue;
+      if (!dirtyFieldsRef.current.has(key)) {
+        dirtyFieldsRef.current.add(key);
+        added = true;
+      }
+    }
+    if (added || dirtyFieldsRef.current.size > 0) {
+      saveDirtyFields(dirtyFieldsRef.current);
+      setPlannerDirty(true);
+    }
+  }, []);
 
   // Verify Firestore connectivity once at startup
   useEffect(() => {
@@ -241,7 +266,7 @@ export default function App() {
         setGoogleUser(null);
         setGoogleToken(null);
         cloudReadyUidRef.current = null;
-        lastSyncedJsonRef.current = null;
+        cloudDocExistsRef.current = undefined;
         setCloudLoadedForUid(null);
         setCloudStatus('idle');
         setCloudError(null);
@@ -253,7 +278,79 @@ export default function App() {
     return unsub;
   }, []);
 
-  // Load existing cloud planner data once per signed-in user before enabling auto-save
+  // Helper to push only changed (dirty) fields to Firestore
+  const flushCloudSave = useCallback(
+    (uidOverride?: string) => {
+      const uid = uidOverride || googleUser?.uid;
+      if (!uid || cloudReadyUidRef.current !== uid) return;
+
+      const keys = Array.from(dirtyFieldsRef.current).filter((k) => k !== 'saved');
+      if (keys.length === 0) {
+        saveDirtyFields(dirtyFieldsRef.current);
+        setPlannerDirty(false);
+        return;
+      }
+
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+
+      const snapshot = latestStateRef.current;
+      const snapValues = new Map<keyof PlannerState, string>();
+      for (const k of keys) {
+        try {
+          snapValues.set(k, JSON.stringify(snapshot[k]));
+        } catch {
+          snapValues.set(k, '');
+        }
+      }
+
+      setCloudStatus('saving');
+      setCloudError(null);
+      saveCloudPlannerState(uid, snapshot, keys, cloudDocExistsRef.current)
+        .then(() => {
+          cloudDocExistsRef.current = true;
+          for (const k of keys) {
+            try {
+              const nowVal = JSON.stringify(latestStateRef.current[k]);
+              if (nowVal === snapValues.get(k)) {
+                dirtyFieldsRef.current.delete(k);
+              }
+            } catch {
+              dirtyFieldsRef.current.delete(k);
+            }
+          }
+          saveDirtyFields(dirtyFieldsRef.current);
+          const hasRemaining = dirtyFieldsRef.current.size > 0;
+          setPlannerDirty(hasRemaining);
+          if (!hasRemaining) {
+            setCloudStatus('synced');
+            setCloudLastSynced(new Date().toISOString());
+          } else if (saveTimerRef.current === null) {
+            saveTimerRef.current = setTimeout(() => {
+              saveTimerRef.current = null;
+              flushCloudSave(uid);
+            }, 600);
+          }
+        })
+        .catch((err) => {
+          saveDirtyFields(dirtyFieldsRef.current);
+          setPlannerDirty(true);
+          setCloudStatus('error');
+          setCloudError(
+            formatCloudError(
+              err,
+              'Cloud save paused. Changes are safely saved in this browser.'
+            )
+          );
+        });
+    },
+    [googleUser?.uid]
+  );
+
+  // Load existing cloud planner data once per signed-in user using field-level merge
+  // so local edits (like Journal writing while loading) are NEVER erased by cloud data.
   useEffect(() => {
     const uid = googleUser?.uid;
     if (!uid) return;
@@ -267,34 +364,73 @@ export default function App() {
       try {
         const cloudState = await loadCloudPlannerState(uid);
         if (cancelled) return;
-        const localSnapshot = latestStateRef.current;
-        const localSerialized = JSON.stringify(localSnapshot);
+
+        const currentLocal = latestStateRef.current;
         if (cloudState) {
-          const cloudSerialized = JSON.stringify(cloudState);
-          if (isPlannerDirty() && localSerialized !== cloudSerialized) {
-            // Preserve unsaved local edits made before the last tab close/refresh
-            await saveCloudPlannerState(uid, localSnapshot);
-            if (cancelled) return;
-            lastSyncedJsonRef.current = localSerialized;
-            setPlannerDirty(false);
-            cloudReadyUidRef.current = uid;
-            setCloudStatus('synced');
-            setCloudLastSynced(new Date().toISOString());
-            setCloudLoadedForUid(uid);
-          } else {
-            lastSyncedJsonRef.current = cloudSerialized;
-            setPlannerDirty(false);
-            cloudReadyUidRef.current = uid;
-            setState(cloudState);
-            savePlannerState(cloudState);
-            setCloudStatus('synced');
-            setCloudLastSynced(new Date().toISOString());
-            setCloudLoadedForUid(uid);
+          cloudDocExistsRef.current = true;
+
+          // Legacy dirty flag fallback: if older session set gsoc_planner_dirty without per-field list,
+          // preserve any local field that differs from cloud instead of clobbering it.
+          if (isPlannerDirty() && dirtyFieldsRef.current.size === 0) {
+            const differing = computeChangedKeys(cloudState, currentLocal, CLOUD_SYNC_KEYS);
+            for (const k of differing) dirtyFieldsRef.current.add(k);
+            saveDirtyFields(dirtyFieldsRef.current);
           }
+
+          const protectedKeys = new Set<keyof PlannerState>(dirtyFieldsRef.current);
+          const merged = mergeStateFields(currentLocal, cloudState, protectedKeys);
+          const incomingKeys = computeChangedKeys(currentLocal, merged, CLOUD_SYNC_KEYS);
+
+          if (incomingKeys.length > 0) {
+            for (const k of incomingKeys) {
+              try {
+                pendingRemoteValuesRef.current.set(k, JSON.stringify(merged[k]));
+              } catch {
+                // Skip unserializable check
+              }
+            }
+            savePlannerState(merged, incomingKeys);
+            setState((prev) => mergeStateFields(prev, cloudState, dirtyFieldsRef.current));
+          }
+
+          cloudReadyUidRef.current = uid;
+          if (dirtyFieldsRef.current.size > 0) {
+            const dirtyKeys = Array.from(dirtyFieldsRef.current).filter((k) => k !== 'saved');
+            const snapValues = new Map<keyof PlannerState, string>();
+            for (const k of dirtyKeys) {
+              try {
+                snapValues.set(k, JSON.stringify(merged[k]));
+              } catch {
+                snapValues.set(k, '');
+              }
+            }
+            await saveCloudPlannerState(uid, merged, dirtyKeys, true);
+            if (cancelled) return;
+            for (const k of dirtyKeys) {
+              try {
+                if (JSON.stringify(latestStateRef.current[k]) === snapValues.get(k)) {
+                  dirtyFieldsRef.current.delete(k);
+                }
+              } catch {
+                dirtyFieldsRef.current.delete(k);
+              }
+            }
+            saveDirtyFields(dirtyFieldsRef.current);
+            setPlannerDirty(dirtyFieldsRef.current.size > 0);
+          } else {
+            saveDirtyFields(dirtyFieldsRef.current);
+            setPlannerDirty(false);
+          }
+          setCloudStatus('synced');
+          setCloudLastSynced(new Date().toISOString());
+          setCloudLoadedForUid(uid);
         } else {
-          await saveCloudPlannerState(uid, localSnapshot);
+          cloudDocExistsRef.current = false;
+          await saveCloudPlannerState(uid, currentLocal, undefined, false);
           if (cancelled) return;
-          lastSyncedJsonRef.current = localSerialized;
+          cloudDocExistsRef.current = true;
+          dirtyFieldsRef.current.clear();
+          saveDirtyFields(dirtyFieldsRef.current);
           setPlannerDirty(false);
           cloudReadyUidRef.current = uid;
           setCloudStatus('synced');
@@ -319,55 +455,44 @@ export default function App() {
     };
   }, [googleUser?.uid]);
 
-  const flushCloudSave = useCallback((uidOverride?: string) => {
-    const uid = uidOverride || googleUser?.uid;
-    if (!uid || cloudReadyUidRef.current !== uid) return;
-
-    const snapshot = latestStateRef.current;
-    const serialized = JSON.stringify(snapshot);
-    if (serialized === lastSyncedJsonRef.current) {
-      setPlannerDirty(false);
-      return;
-    }
-
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-
-    setCloudStatus('saving');
-    setCloudError(null);
-    saveCloudPlannerState(uid, snapshot)
-      .then(() => {
-        lastSyncedJsonRef.current = serialized;
-        if (JSON.stringify(latestStateRef.current) === serialized) {
-          setPlannerDirty(false);
-        }
-        setCloudStatus('synced');
-        setCloudLastSynced(new Date().toISOString());
-      })
-      .catch((err) => {
-        setPlannerDirty(true);
-        setCloudStatus('error');
-        setCloudError(
-          formatCloudError(
-            err,
-            'Cloud save paused. Changes are safely saved in this browser.'
-          )
-        );
-      });
-  }, [googleUser?.uid]);
-
-  // Fast debounced Firestore sync (500ms) + dirty flag so edits never get overwritten on reopen
+  // Detect exact changed top-level fields on EVERY edit (even before cloud finishes loading),
+  // patch ONLY those keys into localStorage, and debounce partial Firestore sync (1000ms).
   useEffect(() => {
-    const serialized = JSON.stringify(state);
-    if (lastSyncedJsonRef.current !== null && serialized !== lastSyncedJsonRef.current) {
-      setPlannerDirty(true);
+    const prev = prevStateRef.current;
+    prevStateRef.current = state;
+    const changedKeys = computeChangedKeys(prev, state);
+    if (changedKeys.length === 0) return;
+
+    const userChangedKeys: Array<keyof PlannerState> = [];
+    for (const key of changedKeys) {
+      if (pendingRemoteValuesRef.current.has(key)) {
+        const expected = pendingRemoteValuesRef.current.get(key);
+        let actual = '';
+        try {
+          actual = JSON.stringify(state[key]);
+        } catch {
+          actual = '';
+        }
+        if (actual === expected) {
+          pendingRemoteValuesRef.current.delete(key);
+          continue;
+        }
+        pendingRemoteValuesRef.current.delete(key);
+      }
+      userChangedKeys.push(key);
+    }
+
+    if (userChangedKeys.length > 0) {
+      savePlannerState(state, userChangedKeys);
+      const cloudKeys = userChangedKeys.filter((k) => k !== 'saved');
+      if (cloudKeys.length > 0) {
+        markKeysDirty(cloudKeys);
+      }
     }
 
     const uid = googleUser?.uid;
     if (!uid || cloudReadyUidRef.current !== uid) return;
-    if (serialized === lastSyncedJsonRef.current) return;
+    if (dirtyFieldsRef.current.size === 0) return;
 
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
@@ -376,15 +501,34 @@ export default function App() {
     saveTimerRef.current = setTimeout(() => {
       saveTimerRef.current = null;
       flushCloudSave(uid);
-    }, 500);
+    }, 1000);
+  }, [state, googleUser?.uid, flushCloudSave, markKeysDirty]);
 
-    return () => {
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
+  // Keep multiple open tabs safely in sync without erasing dirty edits in this tab
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== 'gsoc' || !e.newValue) return;
+      try {
+        const incoming = loadPlannerState();
+        const current = latestStateRef.current;
+        const merged = mergeStateFields(current, incoming, dirtyFieldsRef.current);
+        const appliedKeys = computeChangedKeys(current, merged, CLOUD_SYNC_KEYS);
+        if (appliedKeys.length === 0) return;
+        for (const k of appliedKeys) {
+          try {
+            pendingRemoteValuesRef.current.set(k, JSON.stringify(merged[k]));
+          } catch {
+            // Ignore serialization issues
+          }
+        }
+        setState((prev) => mergeStateFields(prev, incoming, dirtyFieldsRef.current));
+      } catch {
+        // Ignore malformed storage events
       }
     };
-  }, [state, googleUser?.uid, flushCloudSave]);
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // Flush any pending Firestore save immediately when hiding, switching, or closing the app
   useEffect(() => {
@@ -400,6 +544,10 @@ export default function App() {
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('beforeunload', onPageHide);
     return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('beforeunload', onPageHide);
@@ -417,16 +565,39 @@ export default function App() {
     setCloudError(null);
     try {
       const current = latestStateRef.current;
-      const serialized = JSON.stringify(current);
-      await saveCloudPlannerState(uid, current);
-      lastSyncedJsonRef.current = serialized;
-      if (JSON.stringify(latestStateRef.current) === serialized) {
-        setPlannerDirty(false);
+      const dirtyKeys = Array.from(dirtyFieldsRef.current).filter((k) => k !== 'saved');
+      const keysToPush = dirtyKeys.length > 0 ? dirtyKeys : CLOUD_SYNC_KEYS;
+      const snapValues = new Map<keyof PlannerState, string>();
+      for (const k of keysToPush) {
+        try {
+          snapValues.set(k, JSON.stringify(current[k]));
+        } catch {
+          snapValues.set(k, '');
+        }
       }
+      await saveCloudPlannerState(
+        uid,
+        current,
+        dirtyKeys.length > 0 && cloudDocExistsRef.current === true ? dirtyKeys : undefined,
+        cloudDocExistsRef.current
+      );
+      cloudDocExistsRef.current = true;
+      for (const k of keysToPush) {
+        try {
+          if (JSON.stringify(latestStateRef.current[k]) === snapValues.get(k)) {
+            dirtyFieldsRef.current.delete(k);
+          }
+        } catch {
+          dirtyFieldsRef.current.delete(k);
+        }
+      }
+      saveDirtyFields(dirtyFieldsRef.current);
+      setPlannerDirty(dirtyFieldsRef.current.size > 0);
       cloudReadyUidRef.current = uid;
       setCloudStatus('synced');
       setCloudLastSynced(new Date().toISOString());
     } catch (err) {
+      saveDirtyFields(dirtyFieldsRef.current);
       setPlannerDirty(true);
       setCloudStatus('error');
       setCloudError(
@@ -468,7 +639,7 @@ export default function App() {
     setGoogleToken(null);
     setGoogleAuthNotice(null);
     cloudReadyUidRef.current = null;
-    lastSyncedJsonRef.current = null;
+    cloudDocExistsRef.current = undefined;
     setCloudStatus('idle');
     setCloudError(null);
     setCloudLastSynced(null);
@@ -968,10 +1139,8 @@ export default function App() {
     [googleToken, handleGoogleTokenExpired]
   );
 
-  // Persist changes to localStorage seamlessly
-  useEffect(() => {
-    savePlannerState(state);
-  }, [state]);
+  // localStorage writes are performed per changed key in the state diff effect above
+  // so edits in one section or tab never overwrite unrelated sections.
 
   // Listen to browser hash changes
   useEffect(() => {
@@ -1032,25 +1201,36 @@ export default function App() {
     [route.orgId, openOrgFolder]
   );
 
-  const handleRestore = useCallback((rawBackup: PlannerState) => {
-    try {
-      localStorage.setItem('gsoc', JSON.stringify(rawBackup));
-      setState(loadPlannerState());
-    } catch {
-      setState(rawBackup);
-    }
-  }, []);
+  const handleRestore = useCallback(
+    (rawBackup: PlannerState) => {
+      try {
+        localStorage.setItem('gsoc', JSON.stringify(rawBackup));
+        const loaded = loadPlannerState();
+        markKeysDirty(CLOUD_SYNC_KEYS);
+        setState(loaded);
+      } catch {
+        markKeysDirty(CLOUD_SYNC_KEYS);
+        setState(rawBackup);
+      }
+    },
+    [markKeysDirty]
+  );
 
   const handleReset = useCallback(() => {
     const fresh = createDefaultState();
     savePlannerState(fresh);
+    markKeysDirty(CLOUD_SYNC_KEYS);
     setState(fresh);
     openOrgFolder(null);
-  }, [openOrgFolder]);
+  }, [openOrgFolder, markKeysDirty]);
 
   const handleSaveFeedback = useCallback(() => {
-    savePlannerState(state);
-  }, [state]);
+    const dirty = Array.from(dirtyFieldsRef.current);
+    if (dirty.length > 0) {
+      savePlannerState(latestStateRef.current, dirty);
+    }
+    flushCloudSave();
+  }, [flushCloudSave]);
 
   return (
     <div className="min-h-screen bg-[#f4f1ec] text-[#243238]">
@@ -1091,6 +1271,7 @@ export default function App() {
               onMoveTaskStage={handleMoveTaskStage}
               onAddTask={handleAddTask}
               onDeleteTask={handleDeleteTask}
+              onSaveFeedback={handleSaveFeedback}
             />
           )}
 

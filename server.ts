@@ -81,6 +81,304 @@ function getDifficultyCount(
   return typeof hit?.count === 'number' && Number.isFinite(hit.count) ? hit.count : 0;
 }
 
+const ALLOWED_LC_DIFFICULTIES = new Set(['EASY', 'MEDIUM', 'HARD']);
+const ALLOWED_LC_TOPIC_SLUGS = new Set([
+  'array',
+  'string',
+  'two-pointers',
+  'sliding-window',
+  'hash-table',
+  'stack',
+  'binary-search',
+  'linked-list',
+  'tree',
+  'graph',
+  'dynamic-programming',
+  'greedy',
+  'backtracking',
+  'heap-priority-queue',
+  'sorting',
+  'math',
+  'bit-manipulation',
+]);
+
+let dailyProblemCache: CachedProfile | null = null;
+const DAILY_CACHE_TTL_MS = 5 * 60_000;
+
+const LC_DAILY_QUERY = `
+  query dailyQuestion {
+    activeDailyCodingChallengeQuestion {
+      date
+      question {
+        questionFrontendId
+        title
+        titleSlug
+        difficulty
+        acRate
+        isPaidOnly
+        topicTags { name slug }
+      }
+    }
+  }
+`;
+
+const LC_LIST_QUERY = `
+  query listQuestions($limit: Int, $skip: Int, $filters: QuestionListFilterInput) {
+    problemsetQuestionList: questionList(categorySlug: "", limit: $limit, skip: $skip, filters: $filters) {
+      total: totalNum
+      questions: data {
+        frontendQuestionId: questionFrontendId
+        title
+        titleSlug
+        difficulty
+        acRate
+        paidOnly: isPaidOnly
+        topicTags { name slug }
+      }
+    }
+  }
+`;
+
+const LC_DETAIL_QUERY = `
+  query questionDetail($titleSlug: String!) {
+    question(titleSlug: $titleSlug) {
+      content
+      hints
+    }
+  }
+`;
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&le;/gi, '<=')
+    .replace(/&ge;/gi, '>=')
+    .replace(/&minus;/gi, '-')
+    .replace(/&times;/gi, 'x')
+    .replace(/&#(\d+);/g, (_m, num) => {
+      const code = Number(num);
+      return Number.isFinite(code) && code > 0 && code < 0x10ffff ? String.fromCodePoint(code) : '';
+    });
+}
+
+function stripHtmlToPlainText(html: unknown, maxLen = 2200): string {
+  if (typeof html !== 'string' || !html) return '';
+  const withBreaks = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<sup[^>]*>(.*?)<\/sup>/gi, '^$1')
+    .replace(/<sub[^>]*>(.*?)<\/sub>/gi, '_$1')
+    .replace(/<\/(p|div|li|pre|h[1-6]|tr)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '- ')
+    .replace(/<[^>]+>/g, '');
+  const decoded = decodeHtmlEntities(withBreaks)
+    .replace(/\r/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return decoded.length > maxLen ? `${decoded.slice(0, maxLen).trimEnd()}...` : decoded;
+}
+
+interface RawLcQuestionMeta {
+  questionFrontendId?: string;
+  frontendQuestionId?: string;
+  title?: string;
+  titleSlug?: string;
+  difficulty?: string;
+  acRate?: number;
+  isPaidOnly?: boolean;
+  paidOnly?: boolean;
+  topicTags?: Array<{ name?: string; slug?: string }>;
+}
+
+async function fetchLeetCodeGraphQL<T>(
+  query: string,
+  variables: Record<string, unknown>,
+  signal: AbortSignal
+): Promise<T> {
+  const upstream = await fetch('https://leetcode.com/graphql', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Referer: 'https://leetcode.com',
+      'User-Agent': 'Mozilla/5.0 (compatible; PersonalPlanner/1.0)',
+    },
+    body: JSON.stringify({ query, variables }),
+    signal,
+  });
+  if (!upstream.ok) {
+    throw new Error(`LeetCode upstream returned ${upstream.status}`);
+  }
+  const json = (await upstream.json()) as { data?: T };
+  if (!json?.data) {
+    throw new Error('LeetCode returned an empty response.');
+  }
+  return json.data;
+}
+
+app.get('/api/leetcode/problem', async (req, res) => {
+  const mode = String(req.query['mode'] || '').trim().toLowerCase() === 'random' ? 'random' : 'daily';
+  const rawDiff = String(req.query['difficulty'] || '').trim().toUpperCase();
+  const rawTopic = String(req.query['topic'] || '').trim().toLowerCase();
+  const rawExclude = String(req.query['exclude'] || '').trim();
+  const excludeSet = new Set(
+    rawExclude
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s && SLUG_PATTERN.test(s))
+      .slice(0, 100)
+  );
+
+  if (mode === 'daily' && dailyProblemCache && dailyProblemCache.expiresAt > Date.now()) {
+    res.json(dailyProblemCache.payload);
+    return;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+
+  try {
+    let picked: RawLcQuestionMeta | null = null;
+    let challengeDate: string | null = null;
+    let source: 'daily' | 'random' = mode;
+
+    if (mode === 'daily') {
+      const data = await fetchLeetCodeGraphQL<{
+        activeDailyCodingChallengeQuestion?: {
+          date?: string;
+          question?: RawLcQuestionMeta | null;
+        } | null;
+      }>(LC_DAILY_QUERY, {}, controller.signal);
+      const daily = data.activeDailyCodingChallengeQuestion;
+      if (daily?.question && daily.question.titleSlug && SLUG_PATTERN.test(daily.question.titleSlug)) {
+        if (!daily.question.isPaidOnly) {
+          picked = daily.question;
+          challengeDate = typeof daily.date === 'string' ? daily.date : null;
+        } else {
+          source = 'random';
+        }
+      }
+    }
+
+    if (!picked) {
+      source = 'random';
+      const filters: Record<string, unknown> = {};
+      if (ALLOWED_LC_DIFFICULTIES.has(rawDiff)) {
+        filters.difficulty = rawDiff;
+      }
+      if (ALLOWED_LC_TOPIC_SLUGS.has(rawTopic)) {
+        filters.tags = [rawTopic];
+      }
+
+      const first = await fetchLeetCodeGraphQL<{
+        problemsetQuestionList?: { total?: number; questions?: RawLcQuestionMeta[] };
+      }>(LC_LIST_QUERY, { limit: 30, skip: 0, filters }, controller.signal);
+
+      const total = Number(first.problemsetQuestionList?.total) || 0;
+      let candidates = (first.problemsetQuestionList?.questions || []).filter(
+        (q) =>
+          q &&
+          !q.paidOnly &&
+          !q.isPaidOnly &&
+          typeof q.titleSlug === 'string' &&
+          SLUG_PATTERN.test(q.titleSlug)
+      );
+
+      if (total > 30) {
+        const maxSkip = Math.min(Math.max(0, total - 30), 600);
+        const randomSkip = Math.floor(Math.random() * (maxSkip + 1));
+        const page = await fetchLeetCodeGraphQL<{
+          problemsetQuestionList?: { total?: number; questions?: RawLcQuestionMeta[] };
+        }>(LC_LIST_QUERY, { limit: 30, skip: randomSkip, filters }, controller.signal);
+        const pageFree = (page.problemsetQuestionList?.questions || []).filter(
+          (q) =>
+            q &&
+            !q.paidOnly &&
+            !q.isPaidOnly &&
+            typeof q.titleSlug === 'string' &&
+            SLUG_PATTERN.test(q.titleSlug)
+        );
+        if (pageFree.length > 0) {
+          candidates = pageFree;
+        }
+      }
+
+      const fresh = candidates.filter((q) => !excludeSet.has(String(q.titleSlug || '').toLowerCase()));
+      const pool = fresh.length > 0 ? fresh : candidates;
+      if (pool.length > 0) {
+        picked = pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
+
+    if (!picked || !picked.titleSlug || !SLUG_PATTERN.test(picked.titleSlug)) {
+      res.status(404).json({ error: 'No matching free LeetCode problem found. Try another filter.' });
+      return;
+    }
+
+    let descriptionText = '';
+    let hints: string[] = [];
+    try {
+      const detail = await fetchLeetCodeGraphQL<{
+        question?: { content?: string | null; hints?: string[] | null } | null;
+      }>(LC_DETAIL_QUERY, { titleSlug: picked.titleSlug }, controller.signal);
+      descriptionText = stripHtmlToPlainText(detail.question?.content);
+      if (Array.isArray(detail.question?.hints)) {
+        hints = detail.question.hints
+          .map((h) => stripHtmlToPlainText(h, 400))
+          .filter(Boolean)
+          .slice(0, 3);
+      }
+    } catch {
+      // Optional description fetch failed; still return problem metadata & link
+    }
+
+    const tags = Array.isArray(picked.topicTags)
+      ? picked.topicTags
+          .map((t) => (typeof t?.name === 'string' ? t.name.trim() : ''))
+          .filter(Boolean)
+          .slice(0, 4)
+      : [];
+
+    const payload = {
+      id: String(picked.questionFrontendId || picked.frontendQuestionId || ''),
+      title: String(picked.title || picked.titleSlug),
+      slug: picked.titleSlug,
+      difficulty: picked.difficulty === 'Easy' || picked.difficulty === 'Hard' ? picked.difficulty : 'Medium',
+      topic: tags[0] || 'General',
+      tags,
+      acRate:
+        typeof picked.acRate === 'number' && Number.isFinite(picked.acRate)
+          ? Math.round(picked.acRate * 10) / 10
+          : null,
+      date: challengeDate,
+      url: `https://leetcode.com/problems/${encodeURIComponent(picked.titleSlug)}/`,
+      source,
+      descriptionText,
+      hints,
+    };
+
+    if (source === 'daily') {
+      dailyProblemCache = { expiresAt: Date.now() + DAILY_CACHE_TTL_MS, payload };
+    }
+    res.json(payload);
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    res.status(502).json({
+      error: isAbort
+        ? 'LeetCode took too long to load a problem. Try again.'
+        : 'Could not load a LeetCode problem right now.',
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 app.get('/api/leetcode/:username', async (req, res) => {
   const rawUsername = String(req.params.username || '').trim();
   if (!USERNAME_PATTERN.test(rawUsername)) {

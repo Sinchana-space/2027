@@ -53,6 +53,7 @@ interface HomeViewProps {
   onMoveTaskStage?: (idx: number, stage: KanbanStage) => void;
   onAddTask?: (task: { n: string; g: string; p: Priority; due: string }) => void;
   onDeleteTask?: (idx: number) => void;
+  onSaveFeedback?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -76,6 +77,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onMoveTaskStage,
   onAddTask,
   onDeleteTask,
+  onSaveFeedback,
 }) => {
   const [showLinkForm, setShowLinkForm] = useState(false);
   const [linkName, setLinkName] = useState('');
@@ -237,7 +239,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  savePlannerState(state);
+                  if (onSaveFeedback) {
+                    onSaveFeedback();
+                  } else {
+                    savePlannerState(state, ['note', 'log', 'jd']);
+                  }
                   setSavedText('Saved');
                   setTimeout(() => setSavedText('Save'), 1400);
                 }}

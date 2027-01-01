@@ -921,10 +921,28 @@ export const loadPlannerState = (): PlannerState => {
   }
 };
 
-export const savePlannerState = (state: PlannerState): void => {
+export const savePlannerState = (
+  state: PlannerState,
+  changedKeys?: Array<keyof PlannerState>
+): void => {
   try {
+    if (changedKeys && changedKeys.length > 0) {
+      const existingRaw = localStorage.getItem('gsoc');
+      if (existingRaw) {
+        const existing = JSON.parse(existingRaw);
+        if (existing && typeof existing === 'object' && existing.version === state.version) {
+          const patched: Record<string, unknown> = { ...existing, version: state.version };
+          for (const key of changedKeys) {
+            patched[key] = state[key];
+          }
+          localStorage.setItem('gsoc', JSON.stringify(patched));
+          return;
+        }
+      }
+    }
     localStorage.setItem('gsoc', JSON.stringify(state));
   } catch {
     // Ignore storage quota errors
   }
 };
+

@@ -46,6 +46,21 @@ interface LiveLeetCodeProfile {
   syncedAt: string;
 }
 
+interface LiveLeetCodeProblem {
+  id: string;
+  title: string;
+  slug: string;
+  difficulty: LeetCodeDifficulty;
+  topic: string;
+  tags: string[];
+  acRate: number | null;
+  date: string | null;
+  url: string;
+  source: 'daily' | 'random';
+  descriptionText: string;
+  hints: string[];
+}
+
 const TOPICS = [
   'Arrays',
   'Strings',
@@ -61,6 +76,24 @@ const TOPICS = [
   'Greedy',
   'Backtracking',
   'Heap',
+];
+
+const TOPIC_SLUGS: Array<{ label: string; slug: string }> = [
+  { label: 'Any topic', slug: '' },
+  { label: 'Arrays', slug: 'array' },
+  { label: 'Strings', slug: 'string' },
+  { label: 'Two Pointers', slug: 'two-pointers' },
+  { label: 'Sliding Window', slug: 'sliding-window' },
+  { label: 'Hash Map', slug: 'hash-table' },
+  { label: 'Stack', slug: 'stack' },
+  { label: 'Binary Search', slug: 'binary-search' },
+  { label: 'Linked List', slug: 'linked-list' },
+  { label: 'Trees', slug: 'tree' },
+  { label: 'Graphs', slug: 'graph' },
+  { label: 'DP', slug: 'dynamic-programming' },
+  { label: 'Greedy', slug: 'greedy' },
+  { label: 'Backtracking', slug: 'backtracking' },
+  { label: 'Heap', slug: 'heap-priority-queue' },
 ];
 
 const STATUS_TABS: Array<'All' | LeetCodeStatus> = [
@@ -110,6 +143,17 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [spotlightId, setSpotlightId] = useState<string | null>(null);
+  const [focusMode, setFocusMode] = useState<'auto' | 'queue'>('auto');
+
+  // Auto-loaded real LeetCode problem state (daily or random)
+  const [autoProblem, setAutoProblem] = useState<LiveLeetCodeProblem | null>(null);
+  const [autoLoading, setAutoLoading] = useState(false);
+  const [autoError, setAutoError] = useState<string | null>(null);
+  const [autoDiff, setAutoDiff] = useState<'' | 'EASY' | 'MEDIUM' | 'HARD'>('');
+  const [autoTopicSlug, setAutoTopicSlug] = useState('');
+  const [showHints, setShowHints] = useState(false);
+  const [expandPrompt, setExpandPrompt] = useState(false);
+  const seenSlugsRef = useRef<Set<string>>(new Set());
 
   // Built-in ADHD focus sprint timer
   const [presetMins, setPresetMins] = useState<number>(25);
@@ -153,6 +197,104 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
     setHandleDraft(activeUsername);
     void fetchLiveProfile(activeUsername);
   }, [activeUsername, fetchLiveProfile]);
+
+  const fetchAutoProblem = useCallback(
+    async (
+      mode: 'daily' | 'random',
+      opts?: { difficulty?: '' | 'EASY' | 'MEDIUM' | 'HARD'; topic?: string }
+    ) => {
+      setAutoLoading(true);
+      setAutoError(null);
+      setShowHints(false);
+      setExpandPrompt(false);
+
+      const diffVal = opts?.difficulty !== undefined ? opts.difficulty : autoDiff;
+      const topicVal = opts?.topic !== undefined ? opts.topic : autoTopicSlug;
+
+      const params = new URLSearchParams({ mode });
+      if (mode === 'random') {
+        if (diffVal) params.set('difficulty', diffVal);
+        if (topicVal) params.set('topic', topicVal);
+        const excludeList = Array.from(seenSlugsRef.current).slice(-60);
+        if (excludeList.length > 0) params.set('exclude', excludeList.join(','));
+      }
+
+      try {
+        const res = await fetch(`/api/leetcode/problem?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok) {
+          setAutoError(data?.error || 'Could not load a LeetCode problem right now.');
+        } else {
+          const loaded = data as LiveLeetCodeProblem;
+          if (loaded.slug) seenSlugsRef.current.add(loaded.slug.toLowerCase());
+          setAutoProblem(loaded);
+          setFocusMode('auto');
+        }
+      } catch {
+        setAutoError('Could not reach LeetCode right now. Try again shortly.');
+      } finally {
+        setAutoLoading(false);
+      }
+    },
+    [autoDiff, autoTopicSlug]
+  );
+
+  // Auto-load today's LeetCode Daily Problem as soon as the page opens
+  const hasAutoLoadedRef = useRef(false);
+  useEffect(() => {
+    if (hasAutoLoadedRef.current) return;
+    hasAutoLoadedRef.current = true;
+    void fetchAutoProblem('daily');
+  }, [fetchAutoProblem]);
+
+  const isAutoLogged = useMemo(() => {
+    if (!autoProblem) return null;
+    const matchTitle = autoProblem.title.toLowerCase();
+    return (
+      state.leetcode.find(
+        (p) =>
+          (p.url && p.url.toLowerCase().includes(`/${autoProblem.slug.toLowerCase()}/`)) ||
+          p.title.toLowerCase() === matchTitle ||
+          p.title.toLowerCase() === `${autoProblem.id}. ${matchTitle}`
+      ) || null
+    );
+  }, [autoProblem, state.leetcode]);
+
+  const logAutoProblem = (status: LeetCodeStatus) => {
+    if (!autoProblem) return;
+    const formattedTitle = autoProblem.id
+      ? `${autoProblem.id}. ${autoProblem.title}`
+      : autoProblem.title;
+
+    if (isAutoLogged) {
+      updateProblem(isAutoLogged.id, {
+        status,
+        solvedAt: status === 'Solved' ? today : isAutoLogged.solvedAt,
+        revisitAt:
+          status === 'Revisit'
+            ? addDaysIso(3)
+            : status === 'Solved'
+            ? undefined
+            : isAutoLogged.revisitAt,
+      });
+      return;
+    }
+
+    const entry: LeetCodeProblem = {
+      id: `lc-auto-${Date.now()}`,
+      title: formattedTitle,
+      difficulty: autoProblem.difficulty,
+      topic: autoProblem.topic || 'General',
+      status,
+      url: autoProblem.url,
+      solvedAt: status === 'Solved' ? today : undefined,
+      revisitAt: status === 'Revisit' ? addDaysIso(3) : undefined,
+    };
+    onUpdateState((prev) => ({
+      ...prev,
+      leetcode: [entry, ...prev.leetcode],
+    }));
+  };
 
   const handleSaveUsername = (e: React.FormEvent) => {
     e.preventDefault();
@@ -223,15 +365,8 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
   }, [spotlightId, problems, focusCandidates]);
 
   const handleShuffleSpotlight = () => {
-    const pool = focusCandidates.length > 0 ? focusCandidates : problems;
-    if (pool.length === 0) return;
-    if (pool.length === 1) {
-      setSpotlightId(pool[0].id);
-      return;
-    }
-    const filtered = pool.filter((p) => p.id !== activeSpotlight?.id);
-    const next = filtered[Math.floor(Math.random() * filtered.length)] || pool[0];
-    setSpotlightId(next.id);
+    setFocusMode('auto');
+    void fetchAutoProblem('random');
   };
 
   const applyPreset = (mins: number) => {
@@ -663,26 +798,234 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
 
       {/* ADHD Focus Duo: Single Problem Spotlight + Calm Sprint Timer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <section className="lg:col-span-7 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
+        <section className="lg:col-span-7 rounded-2xl bg-[#fbf9f5] border border-[#dfd9cf] p-5 flex flex-col justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-[#243238]">Just One Right Now</h2>
               <p className="text-xs text-[#56656c]">
-                Hide the list noise and finish this single question first.
+                Loads a real free LeetCode problem automatically — no searching needed.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleShuffleSpotlight}
-              disabled={problems.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d1c7] bg-[#f9f7f3] hover:bg-[#e5ede8] disabled:opacity-40 px-3 py-1.5 text-xs font-semibold text-[#3b5547] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Shuffle className="w-3.5 h-3.5" />
-              Shuffle
-            </button>
+            <div className="flex items-center gap-1 p-0.5 bg-[#ece9e2] rounded-lg shrink-0">
+              <button
+                type="button"
+                onClick={() => setFocusMode('auto')}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                  focusMode === 'auto'
+                    ? 'bg-white text-[#3b5547] shadow-xs'
+                    : 'text-[#56656c] hover:text-[#243238]'
+                }`}
+              >
+                Auto Problem
+              </button>
+              <button
+                type="button"
+                onClick={() => setFocusMode('queue')}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+                  focusMode === 'queue'
+                    ? 'bg-white text-[#3b5547] shadow-xs'
+                    : 'text-[#56656c] hover:text-[#243238]'
+                }`}
+              >
+                My Queue
+              </button>
+            </div>
           </div>
 
-          {activeSpotlight ? (
+          {focusMode === 'auto' ? (
+            <div className="flex flex-col gap-3 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={autoDiff}
+                  onChange={(e) => {
+                    const nextDiff = e.target.value as '' | 'EASY' | 'MEDIUM' | 'HARD';
+                    setAutoDiff(nextDiff);
+                    void fetchAutoProblem('random', { difficulty: nextDiff });
+                  }}
+                  aria-label="Filter problem difficulty"
+                  className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs font-medium text-[#243238] focus:border-[#4b6b59] focus:outline-none"
+                >
+                  <option value="">Any level</option>
+                  <option value="EASY">Easy</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HARD">Hard</option>
+                </select>
+                <select
+                  value={autoTopicSlug}
+                  onChange={(e) => {
+                    const nextTopic = e.target.value;
+                    setAutoTopicSlug(nextTopic);
+                    void fetchAutoProblem('random', { topic: nextTopic });
+                  }}
+                  aria-label="Filter problem topic"
+                  className="rounded-lg border border-[#d7d1c7] bg-[#f7f5f0] px-2.5 py-1.5 text-xs font-medium text-[#243238] focus:border-[#4b6b59] focus:outline-none"
+                >
+                  {TOPIC_SLUGS.map((t) => (
+                    <option key={t.label} value={t.slug}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void fetchAutoProblem('daily')}
+                  disabled={autoLoading}
+                  className="rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] disabled:opacity-50 px-2.5 py-1.5 text-xs font-medium text-[#3b5547] whitespace-nowrap cursor-pointer"
+                >
+                  Today’s Daily
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void fetchAutoProblem('random')}
+                  disabled={autoLoading}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#243238] hover:bg-[#354850] disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer ml-auto"
+                >
+                  <Shuffle className={`w-3 h-3 ${autoLoading ? 'animate-spin' : ''}`} />
+                  Next Problem
+                </button>
+              </div>
+
+              {autoError && (
+                <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 flex items-center justify-between gap-2">
+                  <span>{autoError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void fetchAutoProblem('daily')}
+                    className="font-semibold underline shrink-0 cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {autoLoading && !autoProblem ? (
+                <div className="rounded-xl border border-[#e3dfd6] bg-[#f9f7f3] px-4 py-8 text-center text-xs text-[#56656c]">
+                  Loading today’s LeetCode problem...
+                </div>
+              ) : autoProblem ? (
+                <div className={`rounded-xl bg-[#f7f9f8] border border-[#dce4df] p-4 flex flex-col gap-3 transition-opacity ${autoLoading ? 'opacity-60' : ''}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#56656c]">
+                        <span className="font-semibold text-[#3b5547]">
+                          {autoProblem.source === 'daily'
+                            ? `Daily${autoProblem.date ? ` · ${autoProblem.date}` : ''}`
+                            : 'Random Free Problem'}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className={`font-semibold ${DIFFICULTY_TEXT[autoProblem.difficulty]}`}>
+                          {autoProblem.difficulty}
+                        </span>
+                        {autoProblem.acRate !== null && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">{autoProblem.acRate}% AC</span>
+                          </>
+                        )}
+                        {autoProblem.tags.length > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{autoProblem.tags.slice(0, 2).join(', ')}</span>
+                          </>
+                        )}
+                      </div>
+                      <h3 className="text-base font-bold text-[#243238] mt-1">
+                        {autoProblem.id ? `#${autoProblem.id}. ` : ''}
+                        {autoProblem.title}
+                      </h3>
+                    </div>
+                    <a
+                      href={safeUrl(autoProblem.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap shrink-0"
+                    >
+                      Solve
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+
+                  {autoProblem.descriptionText && (
+                    <div className="rounded-lg bg-white border border-[#e3dfd6] p-3">
+                      <pre
+                        className={`font-sans text-xs leading-relaxed text-[#334147] whitespace-pre-wrap break-words ${
+                          expandPrompt ? 'max-h-72 overflow-y-auto' : 'max-h-32 overflow-hidden'
+                        }`}
+                      >
+                        {autoProblem.descriptionText}
+                      </pre>
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setExpandPrompt((v) => !v)}
+                          className="font-semibold text-[#3b5547] hover:underline cursor-pointer"
+                        >
+                          {expandPrompt ? 'Show less' : 'Read full problem'}
+                        </button>
+                        {autoProblem.hints.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowHints((v) => !v)}
+                            className="font-semibold text-amber-700 hover:underline cursor-pointer"
+                          >
+                            {showHints ? 'Hide hints' : `Show hint (${autoProblem.hints.length})`}
+                          </button>
+                        )}
+                      </div>
+                      {showHints && autoProblem.hints.length > 0 && (
+                        <ul className="mt-2 pt-2 border-t border-[#efece5] space-y-1 text-[11px] text-[#56656c] list-disc pl-4">
+                          {autoProblem.hints.map((h, i) => (
+                            <li key={i}>{h}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => logAutoProblem('Solved')}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3 py-1.5 text-xs font-semibold text-white transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                      {isAutoLogged?.status === 'Solved' ? 'Solved' : 'Mark Solved'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => logAutoProblem('Revisit')}
+                      className="rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] px-3 py-1.5 text-xs font-semibold text-[#45575f] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      {isAutoLogged?.status === 'Revisit' ? 'In Revisit' : 'Revisit in 3 days'}
+                    </button>
+                    {!isAutoLogged && (
+                      <button
+                        type="button"
+                        onClick={() => logAutoProblem('Todo')}
+                        className="rounded-lg border border-[#d7d1c7] bg-white hover:bg-[#eae7e0] px-3 py-1.5 text-xs font-medium text-[#45575f] transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        + Add to Queue
+                      </button>
+                    )}
+                    {isAutoLogged && isAutoLogged.status === 'Todo' && (
+                      <span className="text-[11px] font-medium text-[#3b5547]">Saved in your queue</span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-[#dfc4d1] bg-[#f9f7f3] px-4 py-7 text-center">
+                  <p className="text-xs font-semibold text-[#45575f]">Ready to load a problem</p>
+                  <button
+                    type="button"
+                    onClick={() => void fetchAutoProblem('daily')}
+                    className="mt-3 rounded-lg bg-[#4b6b59] hover:bg-[#3b5547] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    Load Today’s Problem
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : activeSpotlight ? (
             <div className="rounded-xl bg-[#fdf7fa] border border-[#e3dfd6] p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -743,9 +1086,9 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-[#dfc4d1] bg-[#f9f7f3] px-4 py-7 text-center">
-              <p className="text-xs font-semibold text-[#45575f]">Your focus slot is clear</p>
+              <p className="text-xs font-semibold text-[#45575f]">Your queue is clear</p>
               <p className="text-xs text-[#56656c] mt-1">
-                Log a problem below and it will appear right here when you are ready to practice.
+                Switch to Auto Problem to grab today’s daily or a random free question right away.
               </p>
             </div>
           )}
@@ -1079,7 +1422,10 @@ export const LeetCodeView: React.FC<LeetCodeViewProps> = ({ state, onUpdateState
                         {p.status !== 'Solved' && (
                           <button
                             type="button"
-                            onClick={() => setSpotlightId(p.id)}
+                            onClick={() => {
+                              setSpotlightId(p.id);
+                              setFocusMode('queue');
+                            }}
                             className="hidden sm:inline-flex rounded-md border border-[#d7d1c7] bg-white hover:bg-[#e5ede8] hover:text-[#3b5547] px-2.5 py-1 text-[11px] font-medium text-[#45575f] whitespace-nowrap cursor-pointer"
                           >
                             Focus

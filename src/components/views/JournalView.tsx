@@ -82,26 +82,66 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
     showToast(asDraft ? 'Saved as draft.' : 'Entry saved to diary.');
   };
 
+  const hasDraftContent = (entry: JournalEntry): boolean =>
+    Boolean(
+      entry.title.trim() ||
+        entry.n.trim() ||
+        entry.joy.trim() ||
+        entry.kind.trim() ||
+        entry.tags.trim() ||
+        entry.g.some((x) => x.trim())
+    );
+
+  const preserveDraftInLog = (prev: PlannerState): JournalEntry[] => {
+    const current = prev.jd;
+    if (!hasDraftContent(current)) return prev.log;
+    if (current.id !== undefined) {
+      const existing = prev.log.find((item) => item.id === current.id);
+      if (existing && JSON.stringify(existing) === JSON.stringify(current)) {
+        return prev.log;
+      }
+      if (existing) {
+        return prev.log.map((item) => (item.id === current.id ? { ...current } : item));
+      }
+    }
+    const autoSaved: JournalEntry = {
+      ...current,
+      id: current.id ?? Date.now(),
+      title: current.title.trim() || `Draft · ${current.date}`,
+      draft: true,
+    };
+    return [autoSaved, ...prev.log];
+  };
+
   const startNewEntry = () => {
-    onUpdateState((prev) => ({
-      ...prev,
-      jd: blankJournal(isoDate()),
-    }));
+    let didAutoSave = false;
+    onUpdateState((prev) => {
+      const nextLog = preserveDraftInLog(prev);
+      didAutoSave = nextLog !== prev.log;
+      return {
+        ...prev,
+        log: nextLog,
+        jd: blankJournal(isoDate()),
+      };
+    });
     setConfirmDeleteId(null);
+    if (didAutoSave) showToast('Previous draft saved to archive.');
   };
 
   const loadWeeklyTemplate = () => {
+    const template =
+      '## Biggest wins this week\n-\n\n## What slowed me down\n-\n\n## One focus for next week\n-\n';
     onUpdateState((prev) => ({
       ...prev,
       jd: {
         ...prev.jd,
-        title: `Weekly Reflection · ${isoDate()}`,
-        mood: 'Reflective',
-        tags: '#weekly #gsoc',
-        n: '## Biggest wins this week\n-\n\n## What slowed me down\n-\n\n## One focus for next week\n-\n',
+        title: prev.jd.title.trim() || `Weekly Reflection · ${isoDate()}`,
+        mood: prev.jd.mood || 'Reflective',
+        tags: prev.jd.tags.trim() || '#weekly #gsoc',
+        n: prev.jd.n.trim() ? `${prev.jd.n.trimEnd()}\n\n${template}` : template,
       },
     }));
-    showToast('Loaded weekly reflection template.');
+    showToast('Added weekly reflection template.');
   };
 
   const deleteEntry = (id: number) => {
@@ -271,7 +311,14 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
                 <div
                   key={entry.id || entry.date + entry.title}
                   onClick={() => {
-                    onUpdateState((prev) => ({ ...prev, jd: entry }));
+                    onUpdateState((prev) => {
+                      if (prev.jd.id === entry.id) return prev;
+                      return {
+                        ...prev,
+                        log: preserveDraftInLog(prev),
+                        jd: entry,
+                      };
+                    });
                     setConfirmDeleteId(null);
                   }}
                   className={`rounded-xl border p-3 transition-colors cursor-pointer ${
@@ -414,7 +461,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ state, onUpdateState }
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span className="text-xs text-[#5f6f76] tabular-nums">
-              {draftWords} words · Auto-saved locally
+              {draftWords} words · Auto-saved independently
             </span>
             <div className="flex items-center gap-2">
               <button
