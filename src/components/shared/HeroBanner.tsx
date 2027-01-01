@@ -4,6 +4,7 @@ export type BannerVariant =
   | 'home'
   | 'tasks'
   | 'calendar'
+  | 'plan'
   | 'habits'
   | 'build'
   | 'gsoc'
@@ -53,6 +54,18 @@ const BANNER_THEMES: Record<BannerVariant, BannerTheme> = {
         <div className="absolute -right-20 -top-20 h-72 w-80 rounded-full bg-[#e0f2fe]/45 blur-3xl" />
         <div className="absolute right-1/4 -bottom-24 h-64 w-72 rounded-full bg-[#60a5fa]/35 blur-3xl" />
         <div className="absolute -left-10 -top-12 h-52 w-52 rounded-full bg-[#1e40af]/25 blur-3xl" />
+      </>
+    ),
+  },
+  // Plan: Warm dusk-horizon plum blending into violet & soft golden amber
+  plan: {
+    gradient: 'bg-gradient-to-r from-[#3f37c9] via-[#7c3aed] to-[#e07a5f]',
+    shadow: 'shadow-[0_8px_24px_-12px_rgba(124,58,237,0.42)]',
+    mesh: (
+      <>
+        <div className="absolute -right-16 -top-24 h-72 w-80 rounded-full bg-[#fed7aa]/50 blur-3xl" />
+        <div className="absolute left-1/3 -bottom-24 h-64 w-80 rounded-full bg-[#c084fc]/35 blur-3xl" />
+        <div className="absolute -left-12 bottom-0 h-52 w-52 rounded-full bg-[#312e81]/30 blur-3xl" />
       </>
     ),
   },

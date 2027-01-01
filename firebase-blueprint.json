@@ -152,6 +152,10 @@
           "type": "array",
           "description": "Bounded weight tracking entries (max 365)."
         },
+        "plans": {
+          "type": "object",
+          "description": "Yearly vision boards, themes, and quarterly/monthly roadmap plans keyed by 4-digit year (max 10 years, no base64 images)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

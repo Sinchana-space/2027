@@ -739,6 +739,7 @@ export const createDefaultState = (): PlannerState => {
     target: 64,
     logs: {},
     wt: [],
+    plans: {},
   };
 };
 
@@ -795,6 +796,7 @@ export const loadPlannerState = (): PlannerState => {
         wt: Array.isArray(parsed.wt) ? parsed.wt : [],
         links: Array.isArray(parsed.links) ? parsed.links : defaults.links,
         logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
+        plans: parsed.plans && typeof parsed.plans === 'object' && !Array.isArray(parsed.plans) ? parsed.plans : {},
         jd: parsed.jd && typeof parsed.jd === 'object' && Array.isArray(parsed.jd.g) ? parsed.jd : blankJournal(today),
       };
     }

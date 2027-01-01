@@ -49,7 +49,7 @@ service cloud.firestore {
         'day', 'wk', 'water', 'note', 'lcDailyGoal', 'goal', 'target',
         'links', 'tp', 'kbCol0', 'kbCol1', 'kbCol2', 'ms', 'hb',
         'orgs', 'ev', 'pr', 'leetcode', 'jobs', 'log', 'jd',
-        'split', 'meals', 'logs', 'wt', 'createdAt', 'updatedAt'
+        'split', 'meals', 'logs', 'wt', 'plans', 'createdAt', 'updatedAt'
       ];
     }
 
@@ -91,6 +91,7 @@ service cloud.firestore {
         && isValidOptionalList(data, 'meals', 20)
         && isValidOptionalMap(data, 'logs')
         && isValidOptionalList(data, 'wt', 365)
+        && isValidOptionalMap(data, 'plans')
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -113,7 +114,7 @@ service cloud.firestore {
           'day', 'wk', 'water', 'note', 'lcDailyGoal', 'goal', 'target',
           'links', 'tp', 'kbCol0', 'kbCol1', 'kbCol2', 'ms', 'hb',
           'orgs', 'ev', 'pr', 'leetcode', 'jobs', 'log', 'jd',
-          'split', 'meals', 'logs', 'wt', 'updatedAt'
+          'split', 'meals', 'logs', 'wt', 'plans', 'updatedAt'
         ])
         && incoming().ownerUid == existing().ownerUid
         && incoming().createdAt == existing().createdAt

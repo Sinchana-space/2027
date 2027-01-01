@@ -5,6 +5,7 @@ import { GsocSection } from './components/gsoc/GsocSection';
 import { HomeView } from './components/views/HomeView';
 import { TasksView } from './components/views/TasksView';
 import { CalendarView } from './components/views/CalendarView';
+import { PlanView } from './components/views/PlanView';
 import { HabitsView } from './components/views/HabitsView';
 import { BuildView } from './components/views/BuildView';
 import { JournalView } from './components/views/JournalView';
@@ -96,6 +97,7 @@ const VALID_PAGES: NavPage[] = [
   'home',
   'tasks',
   'calendar',
+  'plan',
   'habits',
   'build',
   'gsoc',
@@ -1307,6 +1309,14 @@ export default function App() {
               onGoogleSignOut={() => void handleGoogleSignOut()}
               onGoogleTokenExpired={handleGoogleTokenExpired}
               avatarUrl={avatarUrl}
+            />
+          )}
+
+          {route.page === 'plan' && (
+            <PlanView
+              state={state}
+              onUpdateState={updateState}
+              onAddTask={handleAddTask}
             />
           )}
 

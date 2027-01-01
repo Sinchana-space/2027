@@ -3,6 +3,7 @@ export type NavPage =
   | 'home'
   | 'tasks'
   | 'calendar'
+  | 'plan'
   | 'habits'
   | 'build'
   | 'gsoc'
@@ -250,6 +251,39 @@ export interface JobApplication {
   pinned?: boolean;
 }
 
+export type PlanCategory = 'GSoC' | 'Career' | 'DSA' | 'Health' | 'Personal' | 'Other';
+
+export interface VisionCard {
+  id: string;
+  kind: 'image' | 'note';
+  title: string;
+  caption?: string;
+  imageUrl?: string;
+  hasLocalImage?: boolean;
+  accent?: string;
+  category?: PlanCategory;
+}
+
+export interface PlanGoal {
+  id: string;
+  title: string;
+  done: boolean;
+  category?: PlanCategory;
+}
+
+export interface PlanPeriodData {
+  focus: string;
+  goals: PlanGoal[];
+  notes: string;
+}
+
+export interface YearPlanData {
+  theme: string;
+  vision: VisionCard[];
+  quarters: Record<string, PlanPeriodData>;
+  months: Record<string, PlanPeriodData>;
+}
+
 export interface PlannerState {
   version: number;
   ownerName: string;
@@ -282,4 +316,5 @@ export interface PlannerState {
   target: number;
   logs: Record<string, WorkoutDayLog>;
   wt: WeightEntry[];
+  plans: Record<string, YearPlanData>;
 }

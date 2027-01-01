@@ -10,7 +10,16 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { auth } from './googleAuth';
-import { ExerciseItem, PlannerState, SplitDay } from '../types/planner';
+import {
+  ExerciseItem,
+  PlanCategory,
+  PlanGoal,
+  PlanPeriodData,
+  PlannerState,
+  SplitDay,
+  VisionCard,
+  YearPlanData,
+} from '../types/planner';
 import { createDefaultState } from '../data/defaultState';
 
 const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
@@ -161,6 +170,104 @@ function decodeLogsFromFirestore(raw: unknown): PlannerState['logs'] {
   return out;
 }
 
+const VALID_PLAN_CATEGORIES = new Set<PlanCategory>([
+  'GSoC',
+  'Career',
+  'DSA',
+  'Health',
+  'Personal',
+  'Other',
+]);
+
+function sanitizeExternalImageUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 1000) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+function sanitizePlanPeriod(raw: unknown): PlanPeriodData {
+  const obj = raw && typeof raw === 'object' ? (raw as Partial<PlanPeriodData>) : {};
+  const rawGoals = Array.isArray(obj.goals) ? obj.goals : [];
+  const goals: PlanGoal[] = rawGoals
+    .filter((g): g is PlanGoal => Boolean(g && typeof g === 'object' && typeof g.title === 'string'))
+    .slice(0, 25)
+    .map((g, idx) => ({
+      id: typeof g.id === 'string' && g.id.trim() ? g.id.slice(0, 64) : `g-${idx}`,
+      title: String(g.title).trim().slice(0, 200),
+      done: Boolean(g.done),
+      ...(g.category && VALID_PLAN_CATEGORIES.has(g.category) ? { category: g.category } : {}),
+    }))
+    .filter((g) => g.title.length > 0);
+  return {
+    focus: typeof obj.focus === 'string' ? obj.focus.slice(0, 240) : '',
+    goals,
+    notes: typeof obj.notes === 'string' ? obj.notes.slice(0, 5000) : '',
+  };
+}
+
+function sanitizePlansForFirestore(raw: unknown): Record<string, YearPlanData> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, YearPlanData> = {};
+  const entries = Object.entries(raw as Record<string, unknown>)
+    .filter(([year]) => /^\d{4}$/.test(year))
+    .slice(0, 10);
+
+  for (const [year, val] of entries) {
+    const obj = val && typeof val === 'object' ? (val as Partial<YearPlanData>) : {};
+    const rawVision = Array.isArray(obj.vision) ? obj.vision : [];
+    const vision: VisionCard[] = rawVision
+      .filter((c): c is VisionCard => Boolean(c && typeof c === 'object' && typeof c.id === 'string'))
+      .slice(0, 16)
+      .map((c) => {
+        const cleanUrl = sanitizeExternalImageUrl(c.imageUrl);
+        return {
+          id: String(c.id).slice(0, 64),
+          kind: c.kind === 'image' ? 'image' : 'note',
+          title: typeof c.title === 'string' ? c.title.slice(0, 160) : '',
+          ...(typeof c.caption === 'string' && c.caption ? { caption: c.caption.slice(0, 320) } : {}),
+          ...(cleanUrl ? { imageUrl: cleanUrl } : {}),
+          ...(c.hasLocalImage ? { hasLocalImage: true } : {}),
+          ...(typeof c.accent === 'string' && c.accent ? { accent: c.accent.slice(0, 24) } : {}),
+          ...(c.category && VALID_PLAN_CATEGORIES.has(c.category) ? { category: c.category } : {}),
+        };
+      });
+
+    const quarters: Record<string, PlanPeriodData> = {};
+    if (obj.quarters && typeof obj.quarters === 'object') {
+      for (const qk of ['Q1', 'Q2', 'Q3', 'Q4']) {
+        if (qk in obj.quarters) {
+          quarters[qk] = sanitizePlanPeriod((obj.quarters as Record<string, unknown>)[qk]);
+        }
+      }
+    }
+
+    const months: Record<string, PlanPeriodData> = {};
+    if (obj.months && typeof obj.months === 'object') {
+      for (let m = 1; m <= 12; m += 1) {
+        const mk = String(m).padStart(2, '0');
+        if (mk in obj.months) {
+          months[mk] = sanitizePlanPeriod((obj.months as Record<string, unknown>)[mk]);
+        }
+      }
+    }
+
+    out[year] = {
+      theme: typeof obj.theme === 'string' ? obj.theme.slice(0, 240) : '',
+      vision,
+      quarters,
+      months,
+    };
+  }
+  return out;
+}
+
 function buildPayload(state: PlannerState) {
   return stripUndefined({
     version: state.version,
@@ -195,6 +302,7 @@ function buildPayload(state: PlannerState) {
     meals: (state.meals || []).slice(0, 20),
     logs: encodeLogsForFirestore(state.logs || {}),
     wt: (state.wt || []).slice(0, 365),
+    plans: sanitizePlansForFirestore(state.plans || {}),
   });
 }
 
@@ -283,6 +391,7 @@ export async function loadCloudPlannerState(userId: string): Promise<PlannerStat
       meals: Array.isArray(data.meals) ? data.meals : defaults.meals,
       logs: decodeLogsFromFirestore(data.logs),
       wt: Array.isArray(data.wt) ? data.wt : [],
+      plans: sanitizePlansForFirestore(data.plans),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);

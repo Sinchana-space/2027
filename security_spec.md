@@ -6,6 +6,7 @@
 - No collection-level listing (`allow list`) is granted anywhere in the ruleset.
 - `ownerUid` and `createdAt` are immutable after creation; `updatedAt` must always equal `request.time`.
 - All strings and arrays have explicit size bounds matching `firebase-blueprint.json`.
+- `plans` is a native map keyed by 4-digit year; no base64 image blobs are stored in Firestore (local vision board uploads stay in browser storage).
 
 ## 2. The "Dirty Dozen" Attack Payloads (All Must Return `PERMISSION_DENIED`)
 1. Unauthenticated read of `/users/alice/planner/state`

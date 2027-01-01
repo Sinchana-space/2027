@@ -34,6 +34,7 @@ export const PLANNER_STATE_KEYS: Array<keyof PlannerState> = [
   'meals',
   'logs',
   'wt',
+  'plans',
 ];
 
 export const CLOUD_SYNC_KEYS: Array<keyof PlannerState> = PLANNER_STATE_KEYS.filter(
